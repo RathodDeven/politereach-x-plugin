@@ -10,14 +10,14 @@ Follow `get-started`: the connector, an X account connected by cookie import on 
 
 Every routine writes in the user's voice and judges fit against their ICPs, so this comes before any routine.
 
-- Ask whether they already have an outreach skill (named "(company)-politereach-x-skill" when PoliteReach built it). If they do, take its exact name, and check it has `references/stage-templates.md` and, in `references/company.md`, the booking link and the calendar the bookings land on (missing: ask those parts of the `outreach-skill-builder` interview now and add them). Then move on.
+- Ask whether they already have an outreach skill (named "(company)-politereach-x-skill" when PoliteReach built it). If they do, take its exact name, and check it has `references/stage-templates.md` and, in `references/company.md`, "The ask", the booking link and the calendar the bookings land on (missing: ask those parts of the `outreach-skill-builder` interview now and add them). Then move on.
 - Otherwise follow `outreach-skill-builder`: the interview, then the build. Note the skill's exact name: every routine attaches it. Its interview also asks the booking pace and writes the default follow-ups per deal stage.
 
 ## 3. The routines
 
 All optional. Offer the six routines in one message, one line each, and ask which to set up:
 
-1. Replies: drafts answers by default, or sends the clear ones and flags the rest; works best with a calendar connected (default every 2 hours, 10:00 to 20:00).
+1. Replies: drafts answers by default, or sends the clear ones, starts the follow-ups for threads left open and flags the rest; works best with a calendar connected (default every 2 hours, 10:00 to 20:00).
 2. Outreach: keeps a running campaign fed from the Prospects pool within each account's DM cap today; drafts the sequences by default, or adds the people itself (default 09:00).
 3. Bookings: checks who booked after agreeing to a call, then drafts the nudges and the close on each account's pace by default, or sends them; after a call, asks how it went. Needs a calendar connected in this app (default 11:20, 15:20 and 19:20).
 4. Posts: writes tweets in the user's voice and shows drafts first by default, or schedules them (default planned Sunday and Wednesday at 10:45, tweets between 18:45 and 19:30).
@@ -30,4 +30,4 @@ Set up only the ones they pick, one at a time: each has its own short interview,
 
 - List what now exists: the skill's name, and each task's name and next run.
 - Remind the user to set every PoliteReach for X tool to always allow: nobody is there to approve a tool while a task runs.
-- Offer to start outreach now: they paste handles or say who to find, and `start-outreach` stages the sequences for their yes.
+- Offer to start outreach now: they paste handles or say who to find, and `start-outreach` writes the sequences, and their one yes to the preview launches them.

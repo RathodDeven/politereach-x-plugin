@@ -63,11 +63,11 @@ Pass every external attendee (name, email, eventId, startsAt and the full descri
 
 STEP 2: CANCELLED OR MOVED
 x_bookings with from set to 7 days ago. Look up each calendarEventId on the calendar.
-- Gone or cancelled: x_mark_booking_cancelled.
+- Gone or cancelled: x_mark_booking_cancelled (it also ends any follow-up chain on them; the booking follow-through owns them again).
 - Start time changed: x_mark_booked with the same calendarEventId and the new time.
 
 STEP 3: NUDGE OR CLOSE
-x_booking_due with dueOnly true, and no nudgeAfterDays or closeAfterDays (refused: each account's own pace from x_set_booking_settings is what both this list and the send guard read). Keep the rows whose accountId is a CONFIG account. If a follow-up chain is active for a person (x_list_chains, one call), leave them to it. For each row read the thread with x_conversation_history.
+x_booking_due with dueOnly true, and no nudgeAfterDays or closeAfterDays (refused: each account's own pace from x_set_booking_settings is what both this list and the send guard read). Keep the rows whose accountId is a CONFIG account. Anyone a follow-up chain owns is left out of the list (activeChainSkipped counts them): leave them to it. For each row read the thread with x_conversation_history.
 - they_wrote: never a nudge. If the thread shows they booked, find the event and x_mark_booked. If they changed their mind, NEEDS CHECK. Otherwise leave it to my replies routine (an email or call they made is in my warm follow-ups).
 - nudge_due: one line pointing back to what they said about the call. If a message of ours after their last one already has my booking link (an earlier nudge), point to it ("can you grab a slot from the link above?") and never paste it again; otherwise my booking link on its own line. Never propose a time, never pitch.
 - close_due: one line, no link: "Should I close this off, or still want a slot this week?" in the tone of the thread.
@@ -79,9 +79,9 @@ Send with x_send_reply, confirmSend true, calendarChecked true: the nudges in on
 STEP 4: AFTER THE CALL
 x_bookings with from set to 7 days ago and to set to now: calls whose start has passed. Skip anyone already at no_show, call_done or a later stage (x_contact_dossier shows it in its warm block).
 - Gone or cancelled on the calendar: step 2 handles it.
-- The calendar or booking tool marks them a no-show: x_set_stage no_show, source routine, a note naming where it was marked. Then write the no_show chain from my skill's references/stage-templates.md for this person (every word written now) under PROPOSED CHAINS.
+- The calendar or booking tool marks them a no-show: x_set_stage no_show, source routine, a note naming where it was marked. A newer booking for them on the calendar (they rebooked): match it as above and propose no chain. Otherwise write the no_show chain from my skill's references/stage-templates.md for this person (every word written now; a rebook offer asks them to pick a new time with no link, and a send-mode step never carries my booking link; if my skill has none: a rebook offer, then a close, delayDays 1 and 4, mode send) under PROPOSED CHAINS.
 - Otherwise list the call under HOW DID IT GO with handle, name and time, so I can say no_show, or call_done with what was agreed, the next step, the owner and a date. Never guess a no-show or a call done.
-Never create a chain in this run: I approve each one in chat, and it is created there with x_create_followup_chain.
+Never create a chain in this run: I approve each one in chat, and it is created there with x_create_followup_chain, stage set (no_show, call_done and so on), confirm false to preview, then confirm true.
 
 If any tool returns a sign-in or blocked error, stop work on that account and report the x_login_link URL; never retry around it.
 

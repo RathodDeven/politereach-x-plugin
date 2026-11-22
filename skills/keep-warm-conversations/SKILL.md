@@ -21,18 +21,20 @@ Two lists, never mixed up:
 
 A chain is the next 1-4 touches for ONE person from ONE account, inside or outside a campaign.
 
-**When to offer one:**
+**When to offer one:** a chain owns every open thread where we spoke last and wait on them (one owner per thread: the `answer-replies` skill has the full list).
+- After every reply of ours that leaves the thread open (the `answer-replies` skill starts these).
 - A warm thread went quiet and the next move is to wait on them.
 - After a call (`call_done`), a no-show, a proposal, a trial start.
 - After the booking follow-through closed with no booking, for a later check-in.
-- Not while a campaign sequence still runs for them, and not instead of the booking nudges: someone who agreed to a call is recorded `interested` and the `book-agreed-calls` skill follows them up.
+- Not while a campaign sequence still runs for them, not for a snoozed thread (`x_snooze_reply`), and not instead of the booking nudges: someone who agreed to a call is recorded `interested` (which ends their chain) and the `book-agreed-calls` skill follows them up. `x_create_followup_chain` refuses anyone recorded `interested`, and anyone booked unless `stage` is an after-call stage (`no_show`, `call_done`, `proposal_sent`, `invited_not_activated`, `trial`).
 
 **Writing the steps:**
-- Start from the stage's template in the user's outreach skill (`references/stage-templates.md`). No template: propose 2-3 steps.
+- Start from the user's outreach skill (`references/stage-templates.md`): its "Follow-up after our reply" section for an answered thread, the stage's template for a stage. None there: the defaults in the `answer-replies` skill.
 - Write each step for THIS person from the thread (`x_conversation_history`, or `x_contact_dossier` for everything stored): their words, what was agreed, the next step. Every word final now: PoliteReach never writes text at send time, and has no placeholders.
-- `delayDays` (1-60) = days after OUR latest message to them on any channel and any account (an email logged with `x_log_touch` included), then after the step before. Gaps strictly grow (for example 3, 7, 14). The last step is the close. A step is never due sooner than 2 hours after the chain is made.
+- `delayDays` (1-60) = days after OUR latest message to them on any channel and any account (an email logged with `x_log_touch` included), then after the step before. Each number is a GAP from the message before, and gaps strictly grow (for example 3, 4, 7 lands on days 3, 7 and 14). The last step is the close. A step is never due sooner than 2 hours after the chain is made.
 - Each step: `channel` (`x` or `email`), `mode` (`send` or `draft`), `text`.
-  - `send`: X only. PoliteReach reads the thread live and sends it inside the account's sending hours, daily DM cap and pacing, like a campaign step (a capped day moves it to the next one). Never send it by hand.
+  - `send`: X only. PoliteReach reads the thread live and sends it inside the account's sending hours, daily DM cap and pacing, like a campaign step (a capped day moves it to the next one). Never send it by hand. Never with the booking link in it: PoliteReach reads no calendar, so a step that sends by itself could chase someone who just booked. It makes the ask from "The ask" in the user's outreach skill instead (for a call, "want to get on a call?"); the link goes in the reply to their yes.
+  - Someone who holds the booking link and has not agreed: every step `draft`, so it goes out only after a calendar check (the warm routine searches the calendar before sending a draft step).
   - `draft`: waits in the warm queue (`x_warm_due`) for a yes: the user's in chat, or a warm routine the user set to send mode. Default for anything sensitive; tell the user a send-mode routine sends drafts too.
   - `email` is ALWAYS a draft (email with `send` is refused): PoliteReach never sends email. When due, you send it through the user's email connector on their yes, then `x_log_touch` (`channel: "email"`, `direction: "out"`).
 - A draft step completes by itself once any message of ours reaches them after it fell due (an `x_send_reply`, or an email logged with `x_log_touch`), so a step sent by hand is never sent again.
@@ -40,11 +42,12 @@ A chain is the next 1-4 touches for ONE person from ONE account, inside or outsi
 **Create it:**
 1. `x_create_followup_chain` with `handle`, `steps`, a short `label` (for example "after call") and `stage` when it comes from a stage template, `confirm: false`. The account is the one holding their thread; name it (`sessionLabel` or `sessionId`) only for someone none of the user's accounts has DMed. The dry run shows each step's due time and any warning.
 2. Show every step: text, channel, mode, due date. On the user's yes, the same call with `confirm: true`.
-3. One active chain per person per account. A second is refused; replace only on the user's yes (`replaceExisting: true` stops the old one).
+3. One active chain per person per account. A second is refused; replace it (`replaceExisting: true` stops the old one) only when our new reply changes what it should say, on the user's yes or under a replies routine in send mode. Before creating, read the person's `activeChain` on their `x_replies_to_answer` row, or `x_list_chains`.
+4. Report each chain on one line: handle, account, each step's due date.
 
-**It stops by itself** when they write on any channel after it started (the X thread is also read live right before each send), a call is booked (`meeting_booked`), a final verdict is recorded (`won` or `not_interested`; `interested` does not stop it), they go on the do-not-contact list, the account is removed, a step reaches them only in part, or their handle now belongs to a different X account. A send that fails ends the chain; it is never retried. Someone whose thread was never read on that account may stop at the first send step if their message is the newest: the dry run warns about it.
+**It stops by itself** when they write on any channel after it started (the X thread is also read live right before each send), they agree to a call (`x_set_outcome` `interested`), a call is booked or moved (`x_mark_booked`), a booking is cancelled (`x_mark_booking_cancelled`: the booking follow-through owns them again), the thread is snoozed with a date (`x_snooze_reply`), a final verdict is recorded (`won` or `not_interested`), they go on the do-not-contact list, the account is removed, a step reaches them only in part, or their handle now belongs to a different X account. A send that fails ends the chain; it is never retried. Someone whose thread was never read on that account may stop at the first send step if their message is the newest: the dry run warns about it.
 
-Read chains with `x_list_chains` (default `active`; `stoppedBecause` says why one ended). Stop one with `x_cancel_chain` (`chainId`, or `handle`, narrowed to one account with `sessionLabel` or `sessionId`) and a short `reason` (echoed back, not stored).
+Each of those marks says which chains it ended (`chainsCanceled`, `chainNote`). Read chains with `x_list_chains` (default `active`; `stoppedBecause` says why one ended). Stop one with `x_cancel_chain` (`chainId`, or `handle`, narrowed to one account with `sessionLabel` or `sessionId`) and a short `reason` (echoed back, not stored).
 
 ## 2. Stages
 

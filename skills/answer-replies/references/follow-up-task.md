@@ -7,7 +7,7 @@ For one person whose thread has nothing scheduled: they replied, a call happened
 1. When: about 7 days after our last message, at a morning hour in the user's timezone, unless they named a date. If a follow-up task for this person already exists, update it instead of making a second one.
 2. Send or draft. [draft]
    - Draft: the run writes the message and sends nothing.
-   - Send: only the exact text the user approves now, stored word for word in the prompt. Text written during the run is never sent.
+   - Send: only the exact text the user approves now, stored word for word in the prompt. Text written during the run is never sent. Never with the booking link in it: it sends days later, and only a calendar check can tell whether they booked meanwhile. Someone who already holds the link and has not agreed: draft.
 
 ## Part 2: create the task
 
@@ -36,7 +36,7 @@ Approved text (send mode only, sent word for word): (text)
 STEPS
 1. Make sure the PoliteReach X tools (x_*) are loaded. If they are missing, notify me "(task name) failed: PoliteReach X not connected" and stop.
 2. Read the thread live: x_read_conversation with the handle and the sending account's sessionId. If it errors or answers errored true, the thread is unknown, never empty: in send mode send nothing, report "could not read the thread, nothing sent" and stop. In draft mode, draft from x_conversation_history and say the draft rests on the stored thread.
-3. If they agreed to a call anywhere in the thread, search my calendar for them before deciding (name, then handle). Booked: send nothing and report it; in send mode also record it with x_mark_booked. Calendar not connected: send nothing to someone who agreed to a call; report it.
+3. If they agreed to a call or my booking link is anywhere in the thread, search my calendar for them before deciding (name, then handle). Booked: send nothing and report it; in send mode also record it with x_mark_booked. Calendar not connected: send nothing to someone who agreed to a call; report it.
 4. Decide on the newest message:
    a. They wrote after our last message: send nothing. Report their message word for word and a suggested reply.
    b. They said no or asked us to stop: send nothing. Report it.

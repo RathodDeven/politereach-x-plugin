@@ -1,6 +1,6 @@
 ---
 name: pipeline-check
-description: X (Twitter) pipeline status from PoliteReach for X. Use when the user asks how today went on X, how their X campaigns are doing, which of a list of handles are already in which campaigns, how results, outcomes or the follow funnel look, who followed them or replied to their tweets (warm leads), who is worth a second attempt, how many lookup credits are left, or wants someone added to their do-not-contact list.
+description: X (Twitter) pipeline status from PoliteReach for X. Use when the user asks how today went on X, how their X campaigns are doing, which of a list of handles are already in which campaigns, who is being followed up and when, how results, outcomes or the follow funnel look, who followed them or replied to their tweets (warm leads), who is worth a second attempt, how many lookup credits are left, or wants someone added to their do-not-contact list.
 ---
 
 # Where things stand
@@ -29,6 +29,12 @@ Ask for the compact form first and widen only when needed: filters and `fields` 
 - `x_outreach_analytics` with `groupBy` `strategy`, `icp`, `campaign`, `account`, `source`, `sendHour` or `weekday`: reply rates, sends per step and which step people reply to. Say when a number rests on too few sends to trust.
 - `x_follow_funnel` for strategies with a follow step: followed, followed back, messaged, replied. `followedBack` is a floor, and null until that account's follower list was read since the follows: unknown, never 0.
 - Limits: each account's daily DM cap, warm-up and pacing are its own (`x_account_health`, and `x_set_sending_limits` with no fields to read them). Quote the account's own numbers, never one flat cap, and never suggest raising one.
+
+## Who is being followed up, and by what?
+
+Every open thread has one owner: the booking follow-through for people who agreed to a call (`x_booking_due`), a follow-up chain for any other open thread waiting on them, the campaign sequence for people who never replied, a snooze for "not now". A final verdict, do-not-contact or a flagged thread has none.
+
+`x_list_chains` (default `active`, every account, or `handle` / `sessionLabel`; read `truncated` and raise `limit` until it is false): report each chain on one line: handle, account, each step's due date (and `send` or `draft`). Rows in `x_replies_to_answer` carry the same `activeChain` (null = none); `activeChainUnreadable` means the read failed, so ask `x_list_chains`, never report "no chain". `x_booking_due` leaves out anyone a chain owns (`activeChainSkipped`). To add or change one, use the `answer-replies` or `keep-warm-conversations` skill.
 
 ## Who showed interest on their own?
 

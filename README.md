@@ -74,7 +74,7 @@ Then install **PoliteReach for X** from the plugin list and sign in. Codex reads
 | `using-politereach` | The overview: what to connect for each job (an X account, credits, a calendar for bookings, scheduled tasks), which skill does what, and every tool with its safety rule. |
 | `get-started` | Connects the connector and your X account (cookie import by default), checks the account really works, and reads back its own cap, warm-up and hours. Also the read-only morning check. |
 | `outreach-skill-builder` | Interviews you about your company, ICPs and writing voice, then builds your own outreach skill, "(company)-politereach-x-skill", that every other workflow writes with. |
-| `start-outreach` | From handles, a source, warm leads or a second attempt: researches each person, writes the whole DM sequence, stages it for your review and launches on your yes. |
+| `start-outreach` | From handles, a source, warm leads or a second attempt: researches each person, writes the whole DM sequence, shows it to you and launches on your yes. |
 | `keep-outreach-going` | Keeps a running campaign fed from your Prospects pool, a day's cap at a time. Can run on a schedule. |
 | `answer-replies` | Finds every reply waiting on you, drafts answers, sends the ones you approve, and records how each conversation went. Can run on a schedule. |
 | `book-agreed-calls` | Matches bookings on your calendar to the people who agreed to a call, follows up on the pace you set (nudges, then one polite close), and after the call asks how it went. Can run on a schedule. |

@@ -1,6 +1,6 @@
 ---
 name: answer-replies
-description: X (Twitter) DM replies through PoliteReach for X. Finds every reply waiting on the user across their X accounts, drafts answers in their voice, sends the approved ones from the account holding each thread, and records how each conversation went. Use when the user asks who replied on X, what needs an answer, to clear or triage their X DMs, to answer replies, to record outcomes, to plan the next touches for a warm thread, or to put reply handling on a schedule.
+description: X (Twitter) DM replies through PoliteReach for X. Finds every reply waiting on the user across their X accounts, drafts answers in their voice, sends the approved ones from the account holding each thread, starts the follow-ups for every thread left open, and records how each conversation went. Use when the user asks who replied on X, what needs an answer, to clear or triage their X DMs, to answer replies, to record outcomes, to plan the next touches for a warm thread, or to put reply handling on a schedule.
 ---
 
 # Answer X DM replies
@@ -11,7 +11,7 @@ Work the whole queue in batches. Every tool here takes a list, so a queue is a h
 
 ## 1. Find what is owed
 
-- `x_replies_to_answer` with `includeThread: true`: one call covers every account, and each row names the account holding the thread. Rows carry their words, the last step we sent, their profile, an `intent` and `failedReply`.
+- `x_replies_to_answer` with `includeThread: true`: one call covers every account, and each row names the account holding the thread. Rows carry their words, the last step we sent, their profile, an `intent`, `failedReply` and `activeChain` (the person's follow-up chain, null = none).
 - `x_list_conversations`: every thread a reply check captured, including people outside a campaign, with whether they wait on an answer.
 - A row with no captured words: `x_conversation_history` for that handle (stored, instant; empty means never read, not "they said nothing"). Still nothing: group those rows by the account holding the thread (each row's `account.id`) and read each group in ONE `x_read_conversations` call with that account's `sessionId`, at most 25 handles a call, never one by one. One call reads every handle from one account, so a thread read from another account comes back empty or `noThread`. A row whose `account` is null has no known account: flag it, never read it from a guessed one. A `failed` row is unknown, never an empty thread.
 - Before writing to someone, `x_contact_dossier` holds their profile, every sequence and the history.
@@ -28,13 +28,14 @@ Work the whole queue in batches. Every tool here takes a list, so a queue is a h
 - **Reply:** you understand the ask and the answer needs no invented fact. Draft in the user's voice (their outreach skill). If their last message is over 14 days old, open with one short "sorry, this slipped past me."
 - **They agreed to a call, or say they booked:** search the calendar for them first (name, then handle): people book minutes after saying yes.
   - Booked: send nothing. `x_mark_booked` with the event id and start. Unsure who it is: `x_match_contacts`, and mark only a `match`.
-  - Not booked: send the plain booking link from their skill (PoliteReach does NOT add their name to it), then `x_set_outcome` with `interested` and their words as the note, so the booking follow-through picks them up.
+  - Not booked: send the plain booking link from their skill (PoliteReach does NOT add their name to it), then `x_set_outcome` with `interested` and their words as the note, so the booking follow-through picks them up. It also ends any follow-up chain on them (`chainsCanceled`, `chainNote`): the booking follow-through owns them now, so no chain and no `x_mark_reply_handled`.
   - No calendar connector: never send to them. Flag them.
+- **Making the ask:** follow "The ask" in the user's outreach skill (`references/company.md`). It may be a call, an audit, a demo video or a resource. For a call the default is ask first: "want to get on a call?" with no link, and the link only in the reply to their yes (asking for the link or a time counts as a yes). Send the link before a yes only when their skill says "link straight away".
 - **Skip:** dead threads (a flat no, a thumbs up, a vendor pitching the user). Unsure between reply and skip: flag.
 
 ## 3. Send only what the user approved
 
-Show every draft. On a yes: ONE `x_send_reply` call with `replies: [{handle, message}, ...]` and `confirmSend: true`. Each reply goes from the account holding that thread (`sendsFrom`). One refused row queues nothing: drop or fix it and call again. A job id means queued, not failed: never call it again for the same person. A refusal naming the duplicate-send guard means those words already went or are queued: relay it, never resend or force it. Outcomes only when asked, with ONE `x_job_result` call passing `jobIds`. Never `x_send_dm_now` here: it holds the call open on a browser send.
+Show every draft, each with the follow-up chain that comes after it (below). On a yes: ONE `x_send_reply` call with `replies: [{handle, message}, ...]` and `confirmSend: true`. Each reply goes from the account holding that thread (`sendsFrom`). One refused row queues nothing: drop or fix it and call again. A job id means queued, not failed: never call it again for the same person. A refusal naming the duplicate-send guard means those words already went or are queued: relay it, never resend or force it. Outcomes only when asked, with ONE `x_job_result` call passing `jobIds`. Never `x_send_dm_now` here: it holds the call open on a browser send. Then start the chains (below).
 
 ## 4. Record a verdict for every thread read
 
@@ -48,8 +49,8 @@ One `x_set_outcome` per verdict, with `handles` and a short `note`:
 A verdict cancels every pending step to that PERSON, in every campaign. A sent answer leaves the queue by itself.
 
 Other marks:
-- A thread dealt with and no verdict yet: `x_mark_reply_handled` with `confirmMark: false` to preview, then `confirmMark: true`.
-- "Try again in (month)": `x_snooze_reply` with `until`. Nothing is sent when it ends.
+- A thread dealt with and no verdict yet: `x_mark_reply_handled` with `confirmMark: false` to preview, then `confirmMark: true`. A thread still open also gets a chain (below).
+- "Try again in (month)": `x_snooze_reply` with `until`, and no chain: a dated snooze ends their chains (`chainsCanceled`). Nothing is sent when it ends.
 - A reply the automatic check missed (the user saw it on x.com): `x_mark_replied`, preview first, then `confirmMark: true`. It stops their sequence.
 - "Remove me": on the user's yes, `x_suppress_handles` (preview, then `confirmSuppress: true`), or `x_stop_contact` with `alsoSuppress: true` to stop and suppress at once.
 - Where the deal now stands (a call done, a proposal out, a trial started): `x_set_stage` with `handles` and the stage; `call_done` takes `note`, `nextStep`, `owner` and `dueDate`. Then offer that stage's chain.
@@ -58,9 +59,35 @@ Other marks:
 
 A closed conversation comes back by itself if they write again.
 
-## Warm threads: book the next touch
+## After you reply: one owner per open thread
 
-A thread with no sequence left (they replied, a call happened, a proposal went out, you wait on them) has nothing scheduled, so it gets forgotten. When the next move is to wait, offer a follow-up chain for that person: the next 1-4 touches, written now, sent or drafted when due, stopped by itself the moment they write. The `keep-warm-conversations` skill has the rules (`x_create_followup_chain`, preview, then the user's yes). Only when the user wants the follow-up written on the day, from the thread as it stands then, offer a one-time scheduled task instead: `references/follow-up-task.md`.
+Every open thread has exactly one owner that follows up, so nobody is chased twice or forgotten:
+
+- Agreed to a call, not booked: the booking follow-through (`book-agreed-calls`), from `x_set_outcome` `interested` until `x_booking_due` shows them done.
+- Any other open thread where we spoke last and wait on them: a follow-up chain.
+- Never replied: their campaign sequence (it stops when they reply).
+- "Not now, try in (month)": `x_snooze_reply`, no chain.
+- A final verdict (`won`, `not_interested`), do-not-contact, or flagged for the user: nobody.
+
+Start a chain after every reply that leaves the thread open: you answered a question, sent what they asked for, or made the ask and they have not said yes. None when they agreed, booked, got a final verdict, were snoozed or were flagged.
+
+1. **Check the row's `activeChain` first.** `activeChainUnreadable: true` = the read failed: `x_list_chains` with their handle. Replace an active chain (`replaceExisting: true`) only when your reply changes what it should say, or when `endsAtNextPass` is true (they wrote since it started, so it ends by itself within the hour). A chain on another account (its `accountId` differs from the row's account) is not replaced that way: leave it, or end it with `x_cancel_chain` first.
+2. **The steps.** The user's outreach skill decides (`references/stage-templates.md`: its "Follow-up after our reply" section). Where it says nothing, use these defaults. `delayDays` counts from our previous message, then from the step before, so each number is a GAP; the day after our reply it lands on is in brackets:
+
+   | Situation | Steps (gaps) |
+   |---|---|
+   | We answered a question or made the ask, no yes yet | 3 [day 3]: did that answer it, plus the one next step. 4 [day 7]: one new useful thing not yet in the thread (a proof point or product fact), plus the ask. 7 [day 14]: the close |
+   | We sent what they asked for (a demo video, a case study, information) | 2 [day 2]: did you get a chance to look. 4 [day 6]: the ask. 7 [day 13]: the close |
+   | They said "will do", "let me check with the team" or "I'll get back to you" | 5 [day 5]: a light check. 7 [day 12]: the close |
+
+   The close: "Should I close this off? If it's not a fit right now, mind sharing what's holding you back?"
+   - Mode `send` (X): PoliteReach sends it by itself when due. It never carries the booking link and never points to it: it makes the ask from "The ask" in the user's skill (for a call, "want to get on a call?").
+   - Mode `draft`: every step when the booking link is already in the thread and they have not said yes, so it goes out only after a calendar check. Also for anything sensitive.
+   - Write every step now for this person, never repeating what the thread already covered.
+3. **Show each reply with its chain**: one yes covers both. Send the reply, then `x_create_followup_chain` with `handle`, `steps`, a short `label` ("after our reply") and `confirm: true`; preview with `confirm: false` first when the user has not seen the due dates. Due times follow our latest message on any channel, so a chain made right after a queued reply counts from that reply once it goes out. A refusal names who owns them (the booking follow-through, a running chain): relay it, never work around it.
+4. **Report each chain on one line**: handle, account, each step's due date. Say it stops by itself if they write first.
+
+If they agree to a call later, `x_set_outcome` `interested` ends the chain itself (`x_cancel_chain` first is not needed). `x_create_followup_chain` refuses anyone recorded `interested`, and anyone booked unless the chain is for an after-call stage. The rest of the chain rules (stages, email steps, the warm queue) are in `keep-warm-conversations`. Only when the user wants a follow-up written on the day, from the thread as it stands then, offer a one-time scheduled task instead: `references/follow-up-task.md`.
 
 ## Message rules
 

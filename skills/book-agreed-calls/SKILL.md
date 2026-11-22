@@ -7,6 +7,8 @@ description: X (Twitter) booking follow-through for PoliteReach for X. Records w
 
 PoliteReach for X stores the booking state, matches names, works out who is due and refuses anything past the limits. It reads no calendar and writes no text: you read the user's calendar through their own calendar connector and write every word.
 
+**This follow-through owns everyone who agreed to a call**, from `x_set_outcome` `interested` until `x_booking_due` shows them done: nothing else chases them. Recording `interested` ends every active follow-up chain on the person (any account) in the same write (`chainsCanceled`, `chainNote`), so `x_cancel_chain` first is not needed; `x_create_followup_chain` refuses them while they are `interested`. Someone only asked about a call, or only sent the link, who never said yes, is not chased here: their follow-up is a chain (the `answer-replies` skill).
+
 The pace is per account (see Settings below): by default they agreed, then one nudge 3 days after our last message, then the close 4 days after that, then done. `x_booking_due` never offers a message past the account's schedule, and each row carries it as `scheduleDays`.
 
 ## First: what must be connected
@@ -27,7 +29,7 @@ PoliteReach never connects to the calendar. You pass it only each external atten
 1. `x_booking_due` (no `dueOnly`) lists everyone already recorded `interested`, with their stage.
 2. Read the replies waiting on the user: `x_replies_to_answer` with `includeThread: true`, and `x_conversation_history` for a thread with no words captured.
 3. List everyone who agreed to a call, with their own words about when.
-4. Before recording anyone, search the calendar for them (part B tools): someone who already booked gets `x_mark_booked` and no message. For each one the user approves: `x_set_outcome` with `interested` and their words as the `note`. The clock starts the first time `interested` is recorded; recording it again does not restart it.
+4. Before recording anyone, search the calendar for them (part B tools): someone who already booked gets `x_mark_booked` and no message. For each one the user approves: `x_set_outcome` with `interested` and their words as the `note`. Say which chains it ended (`chainsCanceled`). The clock starts the first time `interested` is recorded; recording it again does not restart it.
 5. Anyone not yet sent the booking link: draft a short reply with the plain link for the user's approval, and send it with `x_send_reply` on their yes.
 
 ## B. Match the calendar (needs the calendar connector)
@@ -36,17 +38,17 @@ No calendar tools loaded: say so with the message above and stop after part A. N
 
 1. **Find bookings.** On the calendar the bookings land on, list events from 7 days ago to 30 days ahead. Keep booking-tool events (cal.com, Calendly, or the user's booking link in the organiser, description, location or title). Ignore meetings with only the user's own team.
 2. **Match.** One `x_match_contacts` call with every external attendee: `name`, `email`, `eventId`, `startsAt` and the full `description` (booking forms often hold their X handle). Pass only those fields: X's matcher takes no booking creation time.
-   - `match`: `x_mark_booked` with the `handle`, `calendarEventId` and `meetingStart`. A booked call is `meeting_booked`, never `won`. The same event again changes nothing. The attendee's email is theirs: `x_set_contact_email` with it (skip the user's own team).
+   - `match`: `x_mark_booked` with the `handle`, `calendarEventId` and `meetingStart`. A booked call is `meeting_booked`, never `won`. A new booking or a move also ends their follow-up chains. The same event again changes nothing. The attendee's email is theirs: `x_set_contact_email` with it (skip the user's own team).
    - `ambiguous`: mark nobody; list the candidates for the user.
    - `none`: ignore. When the user says a booking is not from X: `x_ignore_calendar_event` with its `eventId` (or their `email` for every booking by them). Never mark one yourself because it did not match.
    - `ignored`: marked not from X earlier. Skip it; never report it.
 3. **Cancelled or moved.** `x_bookings` with `from` 7 days ago, compared with the calendar.
-   - Gone or cancelled: `x_mark_booking_cancelled`. They come back to `x_booking_due` a day later, nudge count kept.
+   - Gone or cancelled: `x_mark_booking_cancelled`. They come back to `x_booking_due` a day later, nudge count kept, and any follow-up chain on them ends: the booking follow-through owns them again.
    - New start time: `x_mark_booked` with the same event id and the new time.
 
 ## C. Nudge or close (only after part B ran)
 
-1. `x_booking_due` with `dueOnly: true`. Read `truncated`. Drop rows from accounts the user did not ask you to cover. The waits are each account's own booking pace, the same one the send guard behind `bookingNudge` and `bookingClose` reads; `nudgeAfterDays` and `closeAfterDays` are refused (change the pace with `x_set_booking_settings`). If a follow-up chain is active for a person (`x_list_chains`), leave them to it.
+1. `x_booking_due` with `dueOnly: true`. Read `truncated`. Drop rows from accounts the user did not ask you to cover. The waits are each account's own booking pace, the same one the send guard behind `bookingNudge` and `bookingClose` reads; `nudgeAfterDays` and `closeAfterDays` are refused (change the pace with `x_set_booking_settings`). Anyone a follow-up chain owns is not listed (counted in `activeChainSkipped`): leave them to it.
 2. Per row, from the thread (`x_conversation_history`):
    - `nudge_due`: one line pointing back to what they said about the call ("you mentioned thursday for a call"). If a message of ours after their last one already has the link (an earlier nudge), point to it ("can you grab a slot from the link above?") and never paste it again; otherwise the plain booking link on its own line. Never propose a time, never pitch.
    - `close_due`: one line, no link, e.g. "Should I close this off, or still want a slot this week?" in the tone of the thread.
@@ -64,7 +66,7 @@ No calendar tools loaded: say so with the message above and stop after part A. N
    - Gone or cancelled on the calendar: part B, `x_mark_booking_cancelled`.
    - The calendar or booking tool marks them a no-show (Calendly and Cal.com can): `x_set_stage` `no_show` (`source: "routine"` in a scheduled task).
    - Otherwise ask the user how it went: `no_show`, or `call_done` with `note` (what was agreed), `nextStep`, `owner` and `dueDate` (YYYY-MM-DD). Set it with `x_set_stage`.
-3. Offer that stage's chain from the user's outreach skill (`references/stage-templates.md`), written for this person. The `keep-warm-conversations` skill has the rules.
+3. For `no_show`, search the calendar for a new booking first: rebooked = `x_mark_booked`, no chain. Otherwise offer that stage's chain from the user's outreach skill (`references/stage-templates.md`), written for this person: `x_create_followup_chain` with `stage` set (a booked person is accepted only for an after-call stage: `no_show`, `call_done`, `proposal_sent`, `invited_not_activated`, `trial`), preview, then `confirm: true` on their yes. Defaults when the skill has none: `no_show` an offer to rebook 1 day after our last message and a close 4 days after that (`delayDays` 1, 4), sent by itself; `call_done` and `proposal_sent` drafted for the user. Report each chain on one line: handle, account, step due dates. A `no_show` rebook asks them to pick a new time with no link (the link goes in the reply to their yes): a step that sends by itself never carries the booking link. The `keep-warm-conversations` skill has the rules.
 4. A deal agreed on the call is `x_set_outcome` `won`; the call alone is never `won`.
 
 ## Settings

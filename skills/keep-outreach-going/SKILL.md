@@ -11,7 +11,7 @@ A launched campaign sends one person after another, inside each account's DM cap
 
 - Load the user's outreach skill, "(company)-politereach-x-skill". None: offer the `outreach-skill-builder` skill first.
 - `x_account_health`: today's `warmup.cap` per account, and `canSend`. Skip an account that cannot send and give its fix: the `x_login_link` URL for a blocked one, the PoliteReach Accounts page for a paused one.
-- `x_list_campaigns` for the account's running campaign (one per account and offer). Report `state.label`; a campaign nobody launched sends nothing.
+- `x_list_campaigns` for the account's running campaign (one per account and offer). Report `state.label`; a campaign nobody launched is not running: never feed it from here.
 
 ## How many
 

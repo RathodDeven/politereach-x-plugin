@@ -27,7 +27,7 @@ PoliteReach itself never connects to a calendar or a mailbox, and never sends em
 - Build the user's voice, ICPs and offers: `outreach-skill-builder`.
 - Reach out to people (handles, a source, warm leads, a second attempt): `start-outreach`.
 - Keep a running campaign fed from the Prospects pool: `keep-outreach-going`.
-- Replies waiting on the user, outcomes, the next touches for one warm thread: `answer-replies`.
+- Replies waiting on the user, outcomes, the follow-up chain after each reply: `answer-replies`.
 - Conversations under way after a reply, a call or a proposal: follow-up chains, deal stages, email and call touches, the daily warm queue: `keep-warm-conversations`.
 - Who agreed to a call, who booked, nudges, the booking pace, how a call went: `book-agreed-calls`.
 - Tweets now or later, a content calendar: `schedule-posts`.
@@ -35,6 +35,20 @@ PoliteReach itself never connects to a calendar or a mailbox, and never sends em
 - What goes out soon, fixing queued wording, pausing a campaign: `queued-messages`.
 
 Load the matching skill and follow it. Use the tool map below only for jobs none of them covers. The connector also serves a prompt, `x_dm_outreach_workflow`, with the whole campaign flow in one text.
+
+## Who follows up on an open thread
+
+One owner at a time, so nobody is chased twice or forgotten:
+
+| Situation | Owner |
+|---|---|
+| Agreed to a call, not booked | The booking follow-through (`book-agreed-calls`): from `x_set_outcome` `interested` until `x_booking_due` shows them done. It alone nudges and closes |
+| Any other open thread where we spoke last and wait on them | A follow-up chain (`x_create_followup_chain`), started after every reply of ours that leaves the thread open |
+| Never replied | Their campaign sequence (stops on reply) |
+| "Not now, try in (month)" | `x_snooze_reply`, no chain |
+| Final verdict, do-not-contact, flagged for the user | Nobody |
+
+The server keeps it so: `x_set_outcome` `interested` or `meeting_booked`, `x_mark_booked` (a move too), `x_mark_booking_cancelled` and a dated `x_snooze_reply` end the person's chains and say so (`chainsCanceled`, `chainNote`); `x_create_followup_chain` refuses people the booking follow-through owns; `x_booking_due` skips people a chain owns (`activeChainSkipped`). The default chain shapes (which the user's outreach skill can override) are in the `answer-replies` skill. Report chains one line each: handle, account, step due dates.
 
 ## Tool map
 
@@ -70,9 +84,9 @@ Tools name an account in different ways, and a parameter a tool does not take is
 **Campaigns and import**
 - `x_list_strategies` / `x_create_strategy`: sequence templates of at most five DM steps (`first`, `followup_1` to `followup_3`, `closer`), plus opt-in `like_recent` and `follow` before the opener. Create previews until `confirmCreate`.
 - `x_list_icps` / `x_create_icp`: ICP labels for comparing results. Create previews until `confirmCreate`.
-- `x_create_dm_campaign`: import people with every DM step's text. Preview until `confirmCreate`. With `campaignId` it adds to that campaign. Show `collisions`, `rejectedRows`, `templateRejections`, `repeatedOpeners` and `accountHold` first.
-- `x_add_prospects_to_campaign`: the same import from the Prospects pool (`texts`, or `approvedDraftIds`). Preview until `confirmCreate`.
-- `x_launch_campaign`: start a new campaign (`confirmLaunch`). Launched only when `openerQueued` is true. Several: `campaignIds`, or `namePrefix` with `expectCount`.
+- `x_create_dm_campaign`: import people with every DM step's text. Preview until `confirmCreate`, which LAUNCHES what it writes, so the user's yes to the preview is the launch, never a second yes. `launch: false` stages, only when the user asked to stage or hold it (HOLD in the campaign name for an indefinite hold, so everyone can see it is held on purpose). With `campaignId` it adds to that campaign; an unlaunched one that already holds people waiting stays staged unless `launch: true`. The reply's `launch` says what started. Show `collisions`, `rejectedRows`, `templateRejections`, `repeatedOpeners` and `accountHold` first.
+- `x_add_prospects_to_campaign`: the same import from the Prospects pool (`texts`, or `approvedDraftIds`). Preview until `confirmCreate`, which launches the same way.
+- `x_launch_campaign`: start a campaign that is not launched yet: one the user asked to stage, one an import kept staged, or an older one that never started (`confirmLaunch`). Starts everyone staged in it. Launched only when `openerQueued` is true. Several: `campaignIds`, or `namePrefix` with `expectCount`.
 - `x_list_campaigns`: campaigns with ids and `state.label`; report that, never the bare status. Filters, `fields`, `format: "csv"`, `nextOffset`.
 - `x_campaign_status`: one campaign's counts, strategy, ICP and priority.
 - `x_campaign_contacts`: per person, with step ids, delivery issues and `retryable`. Paged.
@@ -92,34 +106,34 @@ Tools name an account in different ways, and a parameter a tool does not take is
 - `x_stop_contact`: end a person's live sequences (`confirmStop`); `alsoSuppress: true` puts them on the do-not-contact list too.
 
 **Sending**
-- `x_send_reply`: answer one or many people (`replies`), each from the account holding the thread. Preview until `confirmSend`. Returns job ids at once; a job id means queued, never send twice. Booking nudges and closes go only through here, with `bookingNudge` or `bookingClose` and `calendarChecked: true`. The same words to the same person within 10 minutes are refused (already sent or still queued): read `x_job_result`, never resend; `force: true` skips only that check, and only when the user explicitly wants the same words sent twice.
+- `x_send_reply`: answer one or many people (`replies`), each from the account holding the thread. Preview until `confirmSend`. Returns job ids at once; a job id means queued, never send twice. A thread it leaves open then gets a follow-up chain. Booking nudges and closes go only through here, with `bookingNudge` or `bookingClose` and `calendarChecked: true`. The same words to the same person within 10 minutes are refused (already sent or still queued): read `x_job_result`, never resend; `force: true` skips only that check, and only when the user explicitly wants the same words sent twice.
 - `x_send_dm_now`: one DM that holds the call open on a browser send. Only on the user's explicit request for one person; never in a routine. Preview until `confirmSend`. Refuses a repeat of the same words within 10 minutes, like `x_send_reply`, with the same `force`.
 - `x_check_dm_availability`: whether ONE handle can be DMed. Costs the browser slot: never loop it.
 
 **Conversations and verdicts**
-- `x_replies_to_answer`: people owed an answer, longest-waiting first; `includeThread: true` adds the thread. `intent` is a suggestion; `failedReply` means an answer that may still have arrived.
+- `x_replies_to_answer`: people owed an answer, longest-waiting first; `includeThread: true` adds the thread. `intent` is a suggestion; `failedReply` means an answer that may still have arrived. Each row carries `activeChain` (`chainId`, `accountId`, `stage`, `label`, `createdAt`, `nextStepDueAt`, `nextStepMode`, `stepsLeft`) or null; `endsAtNextPass: true` = they wrote after it started, so it stops by itself within the hour; `activeChainUnreadable: true` = the read failed, check `x_list_chains`.
 - `x_list_conversations`: every captured thread, inside a campaign or not.
 - `x_conversation_history`: the stored thread, instant. Empty means never read, not "they said nothing".
 - `x_read_conversation`: one thread live, tens of seconds. `x_read_conversations`: up to 25 in ONE job; never loop the single one.
 - `x_check_replies`: re-read finished threads now. Only on a person's "check now": the hourly sweep is built in.
 - `x_contact_dossier`: everything stored about one person, looked up when stale. Its `warm` block holds their email, deal stage, touches, active chains and whether the warm queue lists them now.
-- `x_set_outcome`: the verdict: `won`, `meeting_booked`, `interested`, `not_interested`. A booked call or a demo is never `won`. A verdict cancels every pending step to that person.
+- `x_set_outcome`: the verdict: `won`, `meeting_booked`, `interested`, `not_interested`. A booked call or a demo is never `won`. A verdict cancels every pending step to that person. `interested` and `meeting_booked` also end the person's follow-up chains (`chainsCanceled`, `chainNote`).
 - `x_mark_reply_handled`: close replies dealt with (`confirmMark`), with or without an outcome.
-- `x_snooze_reply`: park a thread until a date. Nothing is sent when it ends.
+- `x_snooze_reply`: park a thread until a date. With a date it also ends the person's follow-up chains (`chainsCanceled`); start none. Nothing is sent when it ends.
 - `x_mark_replied`: record a reply the check missed (`confirmMark`); it stops their sequence.
 - `x_outcome_summary`: how conversations ended; `undecided` = not judged yet, never a result.
 
 **Bookings** (you read the calendar; PoliteReach stores state and enforces the limits)
-- `x_booking_due`: people recorded `interested`, by stage: `nudge_due`, `close_due`, `they_wrote`, `waiting`, `done`, on the pace of the account holding each thread (`scheduleDays` per row; default [3, 4] = one nudge, then the close). Never offers a message past the schedule. `they_wrote` includes an email or call they made, logged with `x_log_touch`. `nudgeAfterDays` and `closeAfterDays` are refused.
+- `x_booking_due`: people recorded `interested`, by stage: `nudge_due`, `close_due`, `they_wrote`, `waiting`, `done`, on the pace of the account holding each thread (`scheduleDays` per row; default [3, 4] = one nudge, then the close). Never offers a message past the schedule. `they_wrote` includes an email or call they made, logged with `x_log_touch`. Never lists someone a follow-up chain owns (counted in `activeChainSkipped`). `nudgeAfterDays` and `closeAfterDays` are refused.
 - `x_match_contacts`: calendar attendees to contacts. Mark only a `match`; skip `ignored`. Never pass `createdAt`.
 - `x_ignore_calendar_event`: the user says a booking is not from X (`eventId` or `email`). Only on their word.
-- `x_mark_booked`: a call is on the calendar (`calendarEventId`, `meetingStart`); same event, new time is a move.
-- `x_mark_booking_cancelled`: the event is gone or cancelled.
+- `x_mark_booked`: a call is on the calendar (`calendarEventId`, `meetingStart`); same event, new time is a move. A new booking or a move ends the person's follow-up chains.
+- `x_mark_booking_cancelled`: the event is gone or cancelled. The booking follow-through owns them again, so their chains end.
 - `x_bookings`: booked calls, to compare with the calendar.
 - `x_set_booking_settings`: the account's booking pace (`nudgeScheduleDays`, default [3, 4]: days after each message of ours, the last one the close; 1-4 numbers, each 1-30, never shrinking). A broken schedule is refused, never trimmed. The booking link lives in the user's outreach skill, never here.
 
 **Warm follow-up** (you write every word; PoliteReach holds the plan, the timing and the stop rules). Not the same as warm leads: these people are already in conversation.
-- `x_create_followup_chain`: the next 1-4 touches for ONE person from ONE account (`steps`: `delayDays` 1-60 after our previous message on any channel, strictly growing; `channel` `x` or `email`; `text`; `mode` `send` or `draft`). Email is always a draft: PoliteReach never sends email. Preview until `confirm`. The account is the one holding their thread; name it only for someone none of the accounts has DMed. One active chain per person per account; `replaceExisting` replaces it. Send steps go inside the account's sending hours, daily DM cap and pacing. Stops by itself when they write on any channel, book a call, get a final verdict (`won`, `not_interested`), are suppressed, a step arrives only in part, their handle changes hands, or a send fails.
+- `x_create_followup_chain`: the next 1-4 touches for ONE person from ONE account (`steps`: `delayDays` 1-60, each a GAP after our previous message on any channel or the step before, strictly growing, so days 3, 7, 14 are passed as 3, 4, 7; never due under 2 hours after creation; `channel` `x` or `email`; `text`; `mode` `send` or `draft`). Email is always a draft: PoliteReach never sends email. Preview until `confirm`. The account is the one holding their thread; name it only for someone none of the accounts has DMed. One active chain per person per account; `replaceExisting` replaces it (only when our new reply changes what it should say). Refuses anyone recorded `interested`, and anyone booked unless `stage` is `no_show`, `call_done`, `proposal_sent`, `invited_not_activated` or `trial`. Send steps go inside the account's sending hours, daily DM cap and pacing, and never carry the booking link (someone holding it who has not agreed gets draft steps, sent after a calendar check). Stops by itself when they write on any channel, agree to a call, book one, get a final verdict (`won`, `not_interested`), are snoozed or suppressed, a step arrives only in part, their handle changes hands, or a send fails.
 - `x_list_chains`: chains by person or account, each step with its status; `status` `active` (default), `completed`, `canceled` or `all`. Read-only.
 - `x_cancel_chain`: stop one (`chainId`, or `handle`) with a short `reason` (echoed, not stored).
 - `x_set_stage`: where the deal stands, for `handles`: `agreed`, `booked`, `no_show`, `call_done` (with `note`, `nextStep`, `owner`, `dueDate`), `proposal_sent`, `invited_not_activated`, `trial`, `paid`, `closed`, or null to clear. Not a verdict, and nothing sends because of it.
@@ -155,7 +169,7 @@ Operator only, not for normal use: `x_trial_watch` (admin; read-only: seats endi
 
 ## Ground rules, everywhere
 
-- **Preview, then confirm.** Show the dry run, get the user's yes, then call again with the confirm flag. A scheduled task acts only in the mode the user chose when setting it up.
+- **Preview, then confirm.** Show the dry run, get the user's yes, then call again with the confirm flag. For an import that yes is the launch too. A scheduled task acts only in the mode the user chose when setting it up.
 - **Prefilled text only.** Every DM and tweet is written now and approved. PoliteReach never writes text at send time and adds nothing to a booking link.
 - **Limits are the account's own.** The daily DM cap, warm-up, pacing and sending hours are per account. Quote the account's own numbers, never one flat cap. Never raise one unasked.
 - **Follows and likes stay public steps.** They spend the follow and like budgets, never DM, never reply to or quote anything, and are never "we messaged them".
