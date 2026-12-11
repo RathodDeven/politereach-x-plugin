@@ -26,7 +26,7 @@ A chain is the next 1-4 touches for ONE person from ONE account, inside or outsi
 - A warm thread went quiet and the next move is to wait on them.
 - After a call (`call_done`), a no-show, a proposal, a trial start.
 - After the booking follow-through closed with no booking, for a later check-in.
-- Not while a campaign sequence still runs for them, not for a snoozed thread (`x_snooze_reply`), and not instead of the booking nudges: someone who agreed to a call is recorded `interested` (which ends their chain) and the `book-agreed-calls` skill follows them up. `x_create_followup_chain` refuses anyone recorded `interested`, and anyone booked unless `stage` is an after-call stage (`no_show`, `call_done`, `proposal_sent`, `invited_not_activated`, `trial`).
+- Not while a campaign sequence still runs for them, not for a snoozed thread (`x_snooze_reply`; a sequence paused until a date refuses a chain), and not instead of the booking nudges: someone who agreed to a call is recorded `interested` (which ends their chain) and the `book-agreed-calls` skill follows them up. `x_create_followup_chain` refuses anyone recorded `interested`, and anyone booked unless `stage` is an after-call stage (`no_show`, `call_done`, `proposal_sent`, `invited_not_activated`, `trial`).
 
 **Writing the steps:**
 - Start from the user's outreach skill (`references/stage-templates.md`): its "Follow-up after our reply" section for an answered thread, the stage's template for a stage. None there: the defaults in the `answer-replies` skill.

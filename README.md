@@ -88,7 +88,7 @@ Then install **PoliteReach for X** from the plugin list and sign in. Codex reads
 - **You approve before anything is sent.** Every tool that sends, imports, posts or writes previews first. A scheduled routine acts only in the mode you chose when you set it up, and every routine drafts by default.
 - **Text is written ahead.** PoliteReach sends the words you approved and stored; it runs no model and never writes messages on its own.
 - **Limits belong to each account.** Each X account has its own daily DM cap, warm-up ramp, pacing and sending hours, set on the PoliteReach Accounts page. Claude reads them and never raises them on its own.
-- **Follows and likes are opt-in public steps.** A strategy may like someone's recent tweet or follow them before the first DM. Those steps never reply to or quote anything.
+- **A like before the first DM, by default.** A new strategy likes their latest original tweet a day before the opener (skipped when there is none or the day's like budget is used, and the opener still goes). Following them first is opt-in. These steps never reply to or quote anything.
 - **Warm leads are a list only.** New followers and people who reply to your tweets are shown to you; nothing DMs them unless you pick them.
 - **No X passwords or cookies in chat.** You connect an account by importing its cookies on PoliteReach's own page (https://app-x.politereach.com/accounts/login), or with the live browser sign-in there. Never paste them into a chat.
 - **Your own X accounts only.** The do-not-contact list is checked before every import and every send.

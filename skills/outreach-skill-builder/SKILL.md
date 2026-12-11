@@ -31,7 +31,7 @@ Read `x_list_accounts` first so you can name the user's accounts back to them. W
 
 **Round 3, how they send**
 11. Their PoliteReach X accounts (labels from `x_list_accounts`), whether each one is verified on X (`verified`; null means never read), and which offers or ICPs each handles. Default: every account handles everything. Someone who takes DMs only from verified accounts goes to a verified one.
-12. Cadence. Default: an opener, a follow-up after 3 days, another after 7, and a close at 14 days. Five DMs is the most a sequence holds (first, followup_1, followup_2, followup_3, closer). Like and follow steps before the opener are opt-in, only if the user asks for them.
+12. Cadence. Default: an opener, a follow-up after 3 days, another after 7, and a close at 14 days. Five DMs is the most a sequence holds (first, followup_1, followup_2, followup_3, closer). Default too: like their latest original tweet before the opener, the opener a day later (ask if they want it off). A follow before the opener only if the user asks for it.
 13. Booking follow-up pace: days after each message of ours, the last one the close. [3, 4: one nudge 3 days after the link, the close 4 days after it]
 
 **Round 4, follow-ups**
@@ -99,7 +99,7 @@ Build nothing that tries to send faster. Each account's daily DM cap, warm-up ra
 
 Show the user each of these and do it on their yes:
 
-- `x_list_strategies`, then `x_create_strategy` for each cadence that has none: `confirmCreate` false to preview, `confirmCreate` true on the yes, the first step's delay 0. `like_recent`, `follow` and `followBackWaitDays` only if the user asked for them.
+- `x_list_strategies`, then `x_create_strategy` for each cadence that has none: `confirmCreate` false to preview, `confirmCreate` true on the yes, the first step's delay 0. Each starts with `like_recent` (delay 0) and `first` 24 hours later, unless the user turned the like off. `follow` and `followBackWaitDays` only if the user asked for them.
 - `x_list_icps`, then `x_create_icp` for each ICP, the same way (`confirmCreate` false, then true).
 - `x_set_booking_settings` on each account (`sessionLabel` or `sessionId`), with `nudgeScheduleDays` only if answer 13 changed the [3, 4] pace.
 - `x_suppress_handles` for the people from answer 3 who came with a handle: `confirmSuppress` false to preview, then `confirmSuppress` true. PoliteReach then refuses them at every import and send. Competitors and other categories stay rules in the skill.

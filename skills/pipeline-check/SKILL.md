@@ -11,7 +11,7 @@ Ask for the compact form first and widen only when needed: filters and `fields` 
 
 ## How did today go?
 
-`x_daily_digest`: DMs sent, replies waiting, steps due in the next 24 hours, campaigns active and completed, failed messages. `blockedAccounts` leads the report, with the `x_login_link` URL; then `sessionsAtRisk` (sign those in before they die).
+`x_daily_digest`: DMs sent, replies waiting, steps due in the next 24 hours, campaigns active and completed, failed messages, and `unreachableToday` (a closed inbox or other DM setting of theirs: say it apart, never as a failure). `blockedAccounts` leads the report, with the `x_login_link` URL; then `sessionsAtRisk` (sign those in before they die).
 
 ## How are my campaigns doing?
 
@@ -27,12 +27,13 @@ Ask for the compact form first and widen only when needed: filters and `fields` 
 
 - `x_outcome_summary`: `won`, `meetingBooked` (a call on the calendar, not won), `interested`, `notInterested`, and `undecided`, which means nobody has judged those yet: report it as "not judged yet", never as a result. Suggest the `answer-replies` skill to close them out.
 - `x_outreach_analytics` with `groupBy` `strategy`, `icp`, `campaign`, `account`, `source`, `sendHour` or `weekday`: reply rates, sends per step and which step people reply to. Say when a number rests on too few sends to trust.
+- Does liking a post or following first earn more replies? `x_outreach_analytics` with `groupBy` `engagement`: its `engagement` compares liked first vs not and followed first vs not, over sent openers only, with replies, interested and booked. Quote each `summary` as given; under `not_enough_data` or `no_clear_difference` never say one way works better.
 - `x_follow_funnel` for strategies with a follow step: followed, followed back, messaged, replied. `followedBack` is a floor, and null until that account's follower list was read since the follows: unknown, never 0.
 - Limits: each account's daily DM cap, warm-up and pacing are its own (`x_account_health`, and `x_set_sending_limits` with no fields to read them). Quote the account's own numbers, never one flat cap, and never suggest raising one.
 
 ## Who is being followed up, and by what?
 
-Every open thread has one owner: the booking follow-through for people who agreed to a call (`x_booking_due`), a follow-up chain for any other open thread waiting on them, the campaign sequence for people who never replied, a snooze for "not now". A final verdict, do-not-contact or a flagged thread has none.
+Every open thread has one owner: the booking follow-through for people who agreed to a call (`x_booking_due`), a follow-up chain for any other open thread waiting on them, the campaign sequence for people who never replied, a snooze for "not now" (or their own sequence, paused until the date they gave). A final verdict, do-not-contact or a flagged thread has none.
 
 `x_list_chains` (default `active`, every account, or `handle` / `sessionLabel`; read `truncated` and raise `limit` until it is false): report each chain on one line: handle, account, each step's due date (and `send` or `draft`). Rows in `x_replies_to_answer` carry the same `activeChain` (null = none); `activeChainUnreadable` means the read failed, so ask `x_list_chains`, never report "no chain". `x_booking_due` leaves out anyone a chain owns (`activeChainSkipped`). To add or change one, use the `answer-replies` or `keep-warm-conversations` skill.
 

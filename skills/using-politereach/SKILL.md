@@ -5,7 +5,7 @@ description: X (Twitter) overview of PoliteReach for X, the X DM outreach connec
 
 # Using PoliteReach for X
 
-PoliteReach for X sends DM outreach from the user's OWN X accounts. You (the assistant) research, write and decide. PoliteReach's server does the X work: DMs, opt-in follows and likes, reply checks, reading threads, scheduled tweets. It runs no model and writes no text. Its tools are named `x_*`.
+PoliteReach for X sends DM outreach from the user's OWN X accounts. You (the assistant) research, write and decide. PoliteReach's server does the X work: DMs, a like of their latest tweet before the opener (on by default), opt-in follows, reply checks, reading threads, scheduled tweets. It runs no model and writes no text. Its tools are named `x_*`.
 
 ## What must be connected, per job
 
@@ -45,10 +45,10 @@ One owner at a time, so nobody is chased twice or forgotten:
 | Agreed to a call, not booked | The booking follow-through (`book-agreed-calls`): from `x_set_outcome` `interested` until `x_booking_due` shows them done. It alone nudges and closes |
 | Any other open thread where we spoke last and wait on them | A follow-up chain (`x_create_followup_chain`), started after every reply of ours that leaves the thread open |
 | Never replied | Their campaign sequence (stops on reply) |
-| "Not now, try in (month)" | `x_snooze_reply`, no chain |
+| "Not now, try in (month)" | Mid-sequence: their sequence, paused until then (`x_snooze_reply` `resumeSequence: true`). Otherwise `x_snooze_reply`. No chain |
 | Final verdict, do-not-contact, flagged for the user | Nobody |
 
-The server keeps it so: `x_set_outcome` `interested` or `meeting_booked`, `x_mark_booked` (a move too), `x_mark_booking_cancelled` and a dated `x_snooze_reply` end the person's chains and say so (`chainsCanceled`, `chainNote`); `x_create_followup_chain` refuses people the booking follow-through owns; `x_booking_due` skips people a chain owns (`activeChainSkipped`). The default chain shapes (which the user's outreach skill can override) are in the `answer-replies` skill. Report chains one line each: handle, account, step due dates.
+The server keeps it so: `x_set_outcome` `interested` or `meeting_booked`, `x_mark_booked` (a move too), `x_mark_booking_cancelled` and a dated `x_snooze_reply` end the person's chains and say so (`chainsCanceled`, `chainNote`); `x_create_followup_chain` refuses people the booking follow-through owns and anyone whose sequence is paused; `x_booking_due` skips people a chain owns (`activeChainSkipped`). The default chain shapes (which the user's outreach skill can override) are in the `answer-replies` skill. Report chains one line each: handle, account, step due dates.
 
 ## Tool map
 
@@ -78,11 +78,11 @@ Tools name an account in different ways, and a parameter a tool does not take is
 - `x_pause_account`: hold (`paused: true`) or resume all work on one account. For a known outage, not a blocked account.
 - `x_set_sending_limits`: the account's daily DM cap and pacing. No fields only reads them. Change only on the user's explicit request, after saying the risk; never propose raising it.
 - `x_set_warmup` / `x_restart_warmup`: the account's warm-up ramp. Same rule. `x_restart_warmup` previews until `confirmRestart`.
-- `x_set_engagement_budgets`: daily follow and like budgets for the opt-in public steps. No fields only reads them.
+- `x_set_engagement_budgets`: daily like and follow budgets for the public steps. A like over budget is skipped and the opener still goes; a follow waits for tomorrow. No fields only reads them.
 - `x_retry_held`: ask held sends to try again after a fix. Each still meets every gate.
 
 **Campaigns and import**
-- `x_list_strategies` / `x_create_strategy`: sequence templates of at most five DM steps (`first`, `followup_1` to `followup_3`, `closer`), plus opt-in `like_recent` and `follow` before the opener. Create previews until `confirmCreate`.
+- `x_list_strategies` / `x_create_strategy`: sequence templates of at most five DM steps (`first`, `followup_1` to `followup_3`, `closer`), plus `like_recent` (default, delay 0, opener 24 hours later) and opt-in `follow` before the opener. Create previews until `confirmCreate`; its `likeNote` says when the default like is missing.
 - `x_list_icps` / `x_create_icp`: ICP labels for comparing results. Create previews until `confirmCreate`.
 - `x_create_dm_campaign`: import people with every DM step's text. Preview until `confirmCreate`, which LAUNCHES what it writes, so the user's yes to the preview is the launch, never a second yes. `launch: false` stages, only when the user asked to stage or hold it (HOLD in the campaign name for an indefinite hold, so everyone can see it is held on purpose). With `campaignId` it adds to that campaign; an unlaunched one that already holds people waiting stays staged unless `launch: true`. The reply's `launch` says what started. Show `collisions`, `rejectedRows`, `templateRejections`, `repeatedOpeners` and `accountHold` first.
 - `x_add_prospects_to_campaign`: the same import from the Prospects pool (`texts`, or `approvedDraftIds`). Preview until `confirmCreate`, which launches the same way.
@@ -119,7 +119,7 @@ Tools name an account in different ways, and a parameter a tool does not take is
 - `x_contact_dossier`: everything stored about one person, looked up when stale. Its `warm` block holds their email, deal stage, touches, active chains and whether the warm queue lists them now.
 - `x_set_outcome`: the verdict: `won`, `meeting_booked`, `interested`, `not_interested`. A booked call or a demo is never `won`. A verdict cancels every pending step to that person. `interested` and `meeting_booked` also end the person's follow-up chains (`chainsCanceled`, `chainNote`).
 - `x_mark_reply_handled`: close replies dealt with (`confirmMark`), with or without an outcome.
-- `x_snooze_reply`: park a thread until a date. With a date it also ends the person's follow-up chains (`chainsCanceled`); start none. Nothing is sent when it ends.
+- `x_snooze_reply`: park a thread until a date. With a date it also ends the person's follow-up chains (`chainsCanceled`); start none. Nothing is sent when it ends, unless `resumeSequence: true`: the rest of their campaign sequence then waits until that date (60 days at most, one campaign: `campaignId` when several) and goes on from the account holding the thread; a message from them, a verdict, do-not-contact or a hand-sent message stops it first. `until: null` brings the reply back now and cancels a pause, ahead or already resumed. Pass `seenReplyAt` (the row's `theirReplyAt`) so a pause is refused if they wrote since.
 - `x_mark_replied`: record a reply the check missed (`confirmMark`); it stops their sequence.
 - `x_outcome_summary`: how conversations ended; `undecided` = not judged yet, never a result.
 
@@ -158,7 +158,7 @@ Tools name an account in different ways, and a parameter a tool does not take is
 - `x_reengage_candidates`: silent past the threshold, no verdict. Read-only.
 
 **Reporting**
-- `x_outreach_analytics`: reply rates by strategy, ICP, campaign, account, source, send hour or weekday. Say when a sample is too small.
+- `x_outreach_analytics`: reply rates by strategy, ICP, campaign, account, source, send hour, weekday, or engagement (liked or followed before the opener vs not, with a verdict that says when there is not enough data). Say when a sample is too small.
 - `x_follow_funnel`: for follow strategies, followed, followed back, messaged, replied. A follow-back is unknown until that account's follower list was read.
 
 **Do-not-contact**
@@ -172,7 +172,7 @@ Operator only, not for normal use: `x_trial_watch` (admin; read-only: seats endi
 - **Preview, then confirm.** Show the dry run, get the user's yes, then call again with the confirm flag. For an import that yes is the launch too. A scheduled task acts only in the mode the user chose when setting it up.
 - **Prefilled text only.** Every DM and tweet is written now and approved. PoliteReach never writes text at send time and adds nothing to a booking link.
 - **Limits are the account's own.** The daily DM cap, warm-up, pacing and sending hours are per account. Quote the account's own numbers, never one flat cap. Never raise one unasked.
-- **Follows and likes stay public steps.** They spend the follow and like budgets, never DM, never reply to or quote anything, and are never "we messaged them".
+- **Follows and likes stay public steps.** They spend the follow and like budgets, never DM, never reply to or quote anything, and are never "we messaged them". A like may be skipped (no post, budget used, X refused): no message ever depends on it.
 - **Warm leads are a list only.** A follow is not consent: a person picks who to write to.
 - **No cookies or passwords in chat.** Cookie import is the default way to connect, and it happens on https://app-x.politereach.com/accounts/login, never here. Never ask for, accept or repeat `auth_token`, `ct0`, cookie JSON, passwords or codes; if the user pastes one, tell them to delete that message and import the cookies on the PoliteReach page.
 - **A sign-in or blocked error means stop.** Give the `x_login_link` URL. Never retry around it.

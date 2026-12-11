@@ -50,7 +50,10 @@ A verdict cancels every pending step to that PERSON, in every campaign. A sent a
 
 Other marks:
 - A thread dealt with and no verdict yet: `x_mark_reply_handled` with `confirmMark: false` to preview, then `confirmMark: true`. A thread still open also gets a chain (below).
-- "Try again in (month)": `x_snooze_reply` with `until`, and no chain: a dated snooze ends their chains (`chainsCanceled`). Nothing is sent when it ends.
+- "Not now, try me in (month)":
+  - Mid-sequence (their campaign still has steps to send): `x_snooze_reply` with `until` (that date), `resumeSequence: true` and `seenReplyAt` (the row's `theirReplyAt`). The rest of their sequence goes from that date, from the account holding the thread, and stops if they write first. Report `resumesAt` and `messagesLeft`.
+  - Otherwise (campaign completed, sequence used up, more than 60 days out, or `not_paused`): `x_snooze_reply` with `until` only. It sends nothing; when they come back, write to them and start a chain if the thread stays open.
+  - No chain meanwhile: a dated snooze ends their chains (`chainsCanceled`), and a paused sequence refuses new ones.
 - A reply the automatic check missed (the user saw it on x.com): `x_mark_replied`, preview first, then `confirmMark: true`. It stops their sequence.
 - "Remove me": on the user's yes, `x_suppress_handles` (preview, then `confirmSuppress: true`), or `x_stop_contact` with `alsoSuppress: true` to stop and suppress at once.
 - Where the deal now stands (a call done, a proposal out, a trial started): `x_set_stage` with `handles` and the stage; `call_done` takes `note`, `nextStep`, `owner` and `dueDate`. Then offer that stage's chain.
@@ -66,7 +69,7 @@ Every open thread has exactly one owner that follows up, so nobody is chased twi
 - Agreed to a call, not booked: the booking follow-through (`book-agreed-calls`), from `x_set_outcome` `interested` until `x_booking_due` shows them done.
 - Any other open thread where we spoke last and wait on them: a follow-up chain.
 - Never replied: their campaign sequence (it stops when they reply).
-- "Not now, try in (month)": `x_snooze_reply`, no chain.
+- "Not now, try in (month)": their paused sequence when they are mid-sequence (`x_snooze_reply` `resumeSequence: true`), else a plain snooze. No chain.
 - A final verdict (`won`, `not_interested`), do-not-contact, or flagged for the user: nobody.
 
 Start a chain after every reply that leaves the thread open: you answered a question, sent what they asked for, or made the ask and they have not said yes. None when they agreed, booked, got a final verdict, were snoozed or were flagged.
