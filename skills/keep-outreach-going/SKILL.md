@@ -26,7 +26,7 @@ A launched campaign sends one person after another, inside each account's DM cap
 ## Write and add
 
 - One text for every DM step of the campaign's strategy, the opener under 300 characters and tied to one recent tweet. Show every word.
-- Add on the user's yes: `x_add_prospects_to_campaign` with the `campaignId` and `texts` per person, `confirmCreate` false first. Drop every row in `missingText`, `templateRejections` or `refusalSummary`, then the same call with `confirmCreate` true for `wouldImport` only. They join the running drip: report `start.startsWhen` and any `accountHold` with its `fixUrl`.
+- Add on the user's yes: `x_add_prospects_to_campaign` with the `campaignId` and `texts` per person, `confirmCreate` false first. Drop every row in `missingText`, `templateRejections` or `refusalSummary`, then the same call with `confirmCreate` true for `wouldImport` only. Pass an `idempotencyKey` (any unique string) on the `confirmCreate` true call; after a timeout, 502 or 503 call again with the SAME key (a finished call returns its stored answer, never imports twice). They join the running drip: report `start.startsWhen` and any `accountHold` with its `fixUrl`.
 - Or as drafts: `x_submit_opener_drafts` and report the `batchId`, so the user approves them in the Drafts panel on the Campaigns page. Approved drafts go in later: `x_submit_opener_drafts` with only that `batchId` lists them, and the approved ones without `usedAt` go into `x_add_prospects_to_campaign` with `approvedDraftIds`. Never draft a person again while an earlier draft of theirs waits or is approved: only a person's newest draft counts, so a new one withdraws the approval.
 
 Never make a new campaign or launch one from here: this skill only adds to a campaign that is already running.

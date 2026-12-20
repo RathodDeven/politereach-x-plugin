@@ -12,6 +12,7 @@ Work the whole queue in batches. Every tool here takes a list, so a queue is a h
 ## 1. Find what is owed
 
 - `x_replies_to_answer` with `includeThread: true`: one call covers every account, and each row names the account holding the thread. Rows carry their words, the last step we sent, their profile, an `intent`, `failedReply` and `activeChain` (the person's follow-up chain, null = none).
+- Its `outsideCampaigns`: people in no campaign whose newest message in an account's inbox is theirs, from the hourly inbox scan. Read each thread (`x_read_conversations` with that row's `account.id`) before drafting; answer them in their OWN `x_send_reply` call per account, with `sessionId` = the row's `account.id` and the row's `seenThroughAt` (reading the thread first does not make it stale). Never `x_set_outcome` or `x_mark_reply_handled` on them (no campaign message). Skipped or answered by hand: `x_mark_reviewed` with `sessionId` = `account.id` and `seenReplyAt` = the row's `seenThroughAt`; it stays off the list until they write again. Accounts in `outsideCampaignsReach.notScanned` or `unreadable` are unknown, never "nobody waiting".
 - `x_list_conversations`: every thread a reply check captured, including people outside a campaign, with whether they wait on an answer.
 - A row with no captured words: `x_conversation_history` for that handle (stored, instant; empty means never read, not "they said nothing"). Still nothing: group those rows by the account holding the thread (each row's `account.id`) and read each group in ONE `x_read_conversations` call with that account's `sessionId`, at most 25 handles a call, never one by one. One call reads every handle from one account, so a thread read from another account comes back empty or `noThread`. A row whose `account` is null has no known account: flag it, never read it from a guessed one. A `failed` row is unknown, never an empty thread.
 - Before writing to someone, `x_contact_dossier` holds their profile, every sequence and the history.
@@ -23,19 +24,22 @@ Work the whole queue in batches. Every tool here takes a list, so a queue is a h
   - anything on their always-flag list (pricing beyond what their skill allows, contracts, NDAs, invoices, anything legal);
   - an `intent` of `stop_request`: a suggestion only; offer the do-not-contact list and add them only on the user's yes;
   - a row with `failedReply`: that answer may still have arrived, so read the thread before writing again;
+  - a request to use their own scheduler or to contact someone else;
   - anything senior or unclear.
   Give their last message, why, and a draft the user can send.
 - **Reply:** you understand the ask and the answer needs no invented fact. Draft in the user's voice (their outreach skill). If their last message is over 14 days old, open with one short "sorry, this slipped past me."
 - **They agreed to a call, or say they booked:** search the calendar for them first (name, then handle): people book minutes after saying yes.
   - Booked: send nothing. `x_mark_booked` with the event id and start. Unsure who it is: `x_match_contacts`, and mark only a `match`.
-  - Not booked: send the plain booking link from their skill (PoliteReach does NOT add their name to it), then `x_set_outcome` with `interested` and their words as the note, so the booking follow-through picks them up. It also ends any follow-up chain on them (`chainsCanceled`, `chainNote`): the booking follow-through owns them now, so no chain and no `x_mark_reply_handled`.
+  - Not booked: send the plain booking link from their skill (PoliteReach does NOT add their name to it; if our link is in the last few messages, point to it instead of pasting it again), then `x_set_outcome` with `interested` and their words as the note, so the booking follow-through picks them up. It also ends any follow-up chain on them (`chainsCanceled`, `chainNote`): the booking follow-through owns them now, so no chain and no `x_mark_reply_handled`.
   - No calendar connector: never send to them. Flag them.
+  - They say they booked, but the calendar shows nothing yet: send nothing. `x_set_outcome` `meeting_booked` with a note; the booking check records the event with `x_mark_booked` once it shows.
+  - Someone who already agreed (recorded `interested`; `x_booking_due` shows them `they_wrote`) wrote again: answer what they said, never a booking nudge.
 - **Making the ask:** follow "The ask" in the user's outreach skill (`references/company.md`). It may be a call, an audit, a demo video or a resource. For a call the default is ask first: "want to get on a call?" with no link, and the link only in the reply to their yes (asking for the link or a time counts as a yes). Send the link before a yes only when their skill says "link straight away".
 - **Skip:** dead threads (a flat no, a thumbs up, a vendor pitching the user). Unsure between reply and skip: flag.
 
 ## 3. Send only what the user approved
 
-Show every draft, each with the follow-up chain that comes after it (below). On a yes: ONE `x_send_reply` call with `replies: [{handle, message}, ...]` and `confirmSend: true`. Each reply goes from the account holding that thread (`sendsFrom`). One refused row queues nothing: drop or fix it and call again. A job id means queued, not failed: never call it again for the same person. A refusal naming the duplicate-send guard means those words already went or are queued: relay it, never resend or force it. Outcomes only when asked, with ONE `x_job_result` call passing `jobIds`. Never `x_send_dm_now` here: it holds the call open on a browser send. Then start the chains (below).
+Show every draft, each with the follow-up chain that comes after it (below). On a yes, search the calendar once more for anyone who agreed to a call or holds the link, and drop whoever booked meanwhile (`x_mark_booked` instead). Then ONE `x_send_reply` call with `replies: [{handle, message, seenThroughAt}, ...]` (each row's `seenThroughAt` as `x_replies_to_answer` gave it) and `confirmSend: true`. A row refused with `movedOn: them` means they wrote again: read it and draft again; `movedOn: us` means someone answered from that account: read the thread, then start the follow-up chain if it stays open. Each reply goes from the account holding that thread (`sendsFrom`). One refused row queues nothing: drop or fix it and call again. A job id means queued, not failed: never call it again for the same person. A refusal naming the duplicate-send guard means those words already went or are queued: relay it, never resend or force it. Outcomes only when asked, with ONE `x_job_result` call passing `jobIds`. Never `x_send_dm_now` here: it holds the call open on a browser send. Then start the chains (below).
 
 ## 4. Record a verdict for every thread read
 
@@ -45,10 +49,14 @@ One `x_set_outcome` per verdict, with `handles` and a short `note`:
 - `interested`: agreed to talk, nothing booked.
 - `meeting_booked`: a call actually on the calendar. Never `won`.
 - `won`: a deal actually agreed. A demo is not won.
+- `no_outcome`: ran its course with nothing either way.
 
 A verdict cancels every pending step to that PERSON, in every campaign. A sent answer leaves the queue by itself.
 
+Then work the verdict queue: `x_marked_conversations` with `outcome: "undecided"` and `dueOnly: true` lists people who replied 48+ hours ago with no verdict. Read each thread (`x_conversation_history`) and record a verdict for each. A row's `suggestedOutcome` (`not_interested` from a clear opt-out) is a suggestion only: read their words first. Rows under `excluded.owedReply` still need an answer: they are in the queue above.
+
 Other marks:
+- A thread not worth a verdict on the person (a vendor pitch, nothing to answer, answered by hand on x.com): `x_mark_reviewed` with `handle`, `sessionId` (the row's `account.id`, always), `seenReplyAt` (the row's `theirReplyAt`, else `repliedAt`; an outside row's `seenThroughAt`), `decision` (`skip`, `vendor_pitch`, `nothing_to_answer` or `answered_by_hand`) and a short `note`. The queue skips it until they write again.
 - A thread dealt with and no verdict yet: `x_mark_reply_handled` with `confirmMark: false` to preview, then `confirmMark: true`. A thread still open also gets a chain (below).
 - "Not now, try me in (month)":
   - Mid-sequence (their campaign still has steps to send): `x_snooze_reply` with `until` (that date), `resumeSequence: true` and `seenReplyAt` (the row's `theirReplyAt`). The rest of their sequence goes from that date, from the account holding the thread, and stops if they write first. Report `resumesAt` and `messagesLeft`.
@@ -70,7 +78,7 @@ Every open thread has exactly one owner that follows up, so nobody is chased twi
 - Any other open thread where we spoke last and wait on them: a follow-up chain.
 - Never replied: their campaign sequence (it stops when they reply).
 - "Not now, try in (month)": their paused sequence when they are mid-sequence (`x_snooze_reply` `resumeSequence: true`), else a plain snooze. No chain.
-- A final verdict (`won`, `not_interested`), do-not-contact, or flagged for the user: nobody.
+- A final verdict (`won`, `not_interested`, `no_outcome`), do-not-contact, or flagged for the user: nobody.
 
 Start a chain after every reply that leaves the thread open: you answered a question, sent what they asked for, or made the ask and they have not said yes. None when they agreed, booked, got a final verdict, were snoozed or were flagged.
 
@@ -94,7 +102,7 @@ If they agree to a call later, `x_set_outcome` `interested` ends the chain itsel
 
 ## Message rules
 
-At most three short sentences, one idea per line. No em dashes, exclamation marks, emojis or filler ("just checking in", "circling back"). End on a concrete ask. Never invent a price, client, metric or date.
+At most three short sentences, one idea per line. No em dashes, exclamation marks, emojis or filler ("just checking in", "circling back"). End on a concrete ask. Never invent a price, client, metric or date. A name in all capitals or all lowercase gets normal capitals ("SOHAN" becomes "Sohan"); a mixed-case name ("McDonald", "deVries") stays exactly as written.
 
 ## Stop conditions
 

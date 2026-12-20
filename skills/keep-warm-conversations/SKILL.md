@@ -32,6 +32,7 @@ A chain is the next 1-4 touches for ONE person from ONE account, inside or outsi
 - Start from the user's outreach skill (`references/stage-templates.md`): its "Follow-up after our reply" section for an answered thread, the stage's template for a stage. None there: the defaults in the `answer-replies` skill.
 - Write each step for THIS person from the thread (`x_conversation_history`, or `x_contact_dossier` for everything stored): their words, what was agreed, the next step. Every word final now: PoliteReach never writes text at send time, and has no placeholders.
 - `delayDays` (1-60) = days after OUR latest message to them on any channel and any account (an email logged with `x_log_touch` included), then after the step before. Each number is a GAP from the message before, and gaps strictly grow (for example 3, 4, 7 lands on days 3, 7 and 14). The last step is the close. A step is never due sooner than 2 hours after the chain is made.
+- `sendAt` instead of `delayDays` when they named a day ("next week", "after the 4th"): `2026-12-04` goes that day when the account's sending hours open, `2026-12-04T09:30` at that time on the account's clock. 2 hours to 60 days ahead, at least a day after the step before; later messages never move it. One or the other per step, never both.
 - Each step: `channel` (`x` or `email`), `mode` (`send` or `draft`), `text`.
   - `send`: X only. PoliteReach reads the thread live and sends it inside the account's sending hours, daily DM cap and pacing, like a campaign step (a capped day moves it to the next one). Never send it by hand. Never with the booking link in it: PoliteReach reads no calendar, so a step that sends by itself could chase someone who just booked. It makes the ask from "The ask" in the user's outreach skill instead (for a call, "want to get on a call?"); the link goes in the reply to their yes.
   - Someone who holds the booking link and has not agreed: every step `draft`, so it goes out only after a calendar check (the warm routine searches the calendar before sending a draft step).
@@ -45,7 +46,7 @@ A chain is the next 1-4 touches for ONE person from ONE account, inside or outsi
 3. One active chain per person per account. A second is refused; replace it (`replaceExisting: true` stops the old one) only when our new reply changes what it should say, on the user's yes or under a replies routine in send mode. Before creating, read the person's `activeChain` on their `x_replies_to_answer` row, or `x_list_chains`.
 4. Report each chain on one line: handle, account, each step's due date.
 
-**It stops by itself** when they write on any channel after it started (the X thread is also read live right before each send), they agree to a call (`x_set_outcome` `interested`), a call is booked or moved (`x_mark_booked`), a booking is cancelled (`x_mark_booking_cancelled`: the booking follow-through owns them again), the thread is snoozed with a date (`x_snooze_reply`), a final verdict is recorded (`won` or `not_interested`), they go on the do-not-contact list, the account is removed, a step reaches them only in part, or their handle now belongs to a different X account. A send that fails ends the chain; it is never retried. Someone whose thread was never read on that account may stop at the first send step if their message is the newest: the dry run warns about it.
+**It stops by itself** when they write on any channel after it started (the X thread is also read live right before each send), they agree to a call (`x_set_outcome` `interested`), a call is booked or moved (`x_mark_booked`), a booking is cancelled (`x_mark_booking_cancelled`: the booking follow-through owns them again), the thread is snoozed with a date (`x_snooze_reply`), a final verdict is recorded (`won`, `not_interested` or `no_outcome`), they go on the do-not-contact list, the account is removed, a step reaches them only in part, or their handle now belongs to a different X account. A send that fails ends the chain; it is never retried. Someone whose thread was never read on that account may stop at the first send step if their message is the newest: the dry run warns about it.
 
 Each of those marks says which chains it ended (`chainsCanceled`, `chainNote`). Read chains with `x_list_chains` (default `active`; `stoppedBecause` says why one ended). Stop one with `x_cancel_chain` (`chainId`, or `handle`, narrowed to one account with `sessionLabel` or `sessionId`) and a short `reason` (echoed back, not stored).
 
@@ -66,7 +67,7 @@ Where each deal stands, separate from the campaign status. `x_set_stage` with `h
 | `closed` | Done either way. Leaves the warm queue |
 
 - `stage: null` clears it. `source: "routine"` when a scheduled task set it; default `manual`.
-- Nothing sends because of a stage. A stage is not a verdict: record the outcome with `x_set_outcome` (`interested`, `meeting_booked`, `won`, `not_interested`) or `x_mark_booked` where one applies.
+- Nothing sends because of a stage. A stage is not a verdict: record the outcome with `x_set_outcome` (`interested`, `meeting_booked`, `won`, `not_interested`, `no_outcome`) or `x_mark_booked` where one applies.
 - Then offer that stage's chain from the user's outreach skill.
 
 ## 3. Other channels
@@ -102,7 +103,7 @@ Each row also carries `lastTouch` per channel, the stage fields, `email`, `unans
 
 ## Message rules
 
-At most three short sentences, one idea per line. No em dashes, exclamation marks, emojis or filler ("just checking in", "circling back", "bumping this"). Each touch brings one new reason or one clear ask. Never re-pitch what the thread covered. Never invent a price, client, metric or date.
+At most three short sentences, one idea per line. No em dashes, exclamation marks, emojis or filler ("just checking in", "circling back", "bumping this"). Each touch brings one new reason or one clear ask. Never re-pitch what the thread covered. Never invent a price, client, metric or date. A name in all capitals or all lowercase gets normal capitals ("SOHAN" becomes "Sohan"); a mixed-case name ("McDonald", "deVries") stays exactly as written.
 
 ## Stop conditions
 

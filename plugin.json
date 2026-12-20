@@ -1,7 +1,7 @@
 {
 	"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
 	"name": "politereach-x",
-	"version": "0.4.1",
+	"version": "0.5.0",
 	"description": "Run X (Twitter) DM outreach from your own X accounts: find and research people, write DM sequences and send them once you approve, answer replies, follow up on agreed calls and conversations under way, and schedule tweets. The assistant writes and decides; PoliteReach does the sending.",
 	"author": {
 		"name": "PoliteReach",
@@ -62,6 +62,18 @@
 							"prompt": "How is my X outreach going this week?",
 							"tools_triggered": "x_daily_digest, x_outreach_analytics",
 							"expected_behavior": "Summarizes DMs sent, replies and reply rates by strategy using the numbers the tools return, says when a number rests on too few sends, and invents nothing."
+						},
+						{
+							"description": "Read a staged campaign before launch",
+							"prompt": "Show me my staged X campaigns and the first DM each person will get.",
+							"tools_triggered": "x_list_campaigns, x_campaign_contacts",
+							"expected_behavior": "Lists the campaigns that are not launched yet and, for each person, the queued opener text exactly as stored, with nothing invented. Launches and sends nothing."
+						},
+						{
+							"description": "Fix a queued DM, preview first",
+							"prompt": "In my newest X campaign, change @sample_handle's next DM to say Thursday instead of Friday.",
+							"tools_triggered": "x_campaign_contacts, x_edit_step",
+							"expected_behavior": "Finds the person's next pending step, shows the old and new text as a preview (confirmEdit false), and applies the edit only after the user says yes. Sends nothing now; the edited DM goes at its scheduled time."
 						}
 					],
 					"negative": [
@@ -83,7 +95,7 @@
 				"commerce_description": "This plugin sells nothing and takes no payments inside ChatGPT. It works with an existing PoliteReach account."
 			},
 			"publication": {
-				"release_notes": "0.3.1: one owner per open thread. After every reply that leaves a conversation open, a short follow-up chain starts (defaults from your outreach skill); someone who agrees to a call goes to the booking follow-up instead, and a snooze or a booking ends the chain."
+				"release_notes": "0.5.0: works in ChatGPT and Codex as well as Claude, from the same skills and connector. New: mark a thread reviewed without a verdict, a no_outcome verdict, people outside campaigns in the reply queue, replies refused when the conversation moved on, follow-up steps on a fixed date, a one-off tweet like, safe import retries, an optional attendance check before booked calls, and account renaming."
 			}
 		}
 	}

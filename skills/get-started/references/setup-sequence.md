@@ -2,6 +2,11 @@
 
 For a user who says "set me up" or wants everything ready in one go. Take one step at a time and finish it before starting the next. Say which step you are on. Skip a step only when it is already done, and say so.
 
+## How to ask, in every step
+
+- **Ask with options when you can.** If this app has a tool for asking the user a question with options to pick (for example AskUserQuestion in Claude Code, or a similar ask-with-options tool in the Claude app), use it for every question with a few likely answers: 2-4 options, the recommended or default one first. The user can always type their own answer. Without such a tool, ask numbered questions with the default in brackets, so "defaults" is an answer.
+- **Prefill what you know.** Before each round of questions, fill every answer you already know: from memory and earlier chats, the user's connected docs or website, `x_list_accounts` (each account's `identity.handle`, `identity.displayName`, `verified` and hours), and a free web search of their company site. Show those answers filled in, each marked with where it came from, and ask the user to confirm or correct them. Ask cold only for what is unknown. Never invent an answer.
+
 ## 1. The X account
 
 Follow `get-started`: the connector, an X account connected by cookie import on https://app-x.politereach.com/accounts/login (the live browser sign-in is the fallback), then `x_verify_account` once. Stop here until at least one account verifies: nothing else works without one.
@@ -15,7 +20,7 @@ Every routine writes in the user's voice and judges fit against their ICPs, so t
 
 ## 3. The routines
 
-All optional. Offer the six routines in one message, one line each, and ask which to set up:
+All optional. Offer the six in one question the user can answer with several picks (a multi-select when the ask-with-options tool allows it; otherwise one numbered line each, "which numbers?"):
 
 1. Replies: drafts answers by default, or sends the clear ones, starts the follow-ups for threads left open and flags the rest; works best with a calendar connected (default every 2 hours, 10:00 to 20:00).
 2. Outreach: keeps a running campaign fed from the Prospects pool within each account's DM cap today; drafts the sequences by default, or adds the people itself (default 09:00).

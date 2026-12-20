@@ -35,32 +35,45 @@ Then say "Set me up on PoliteReach for X" to go through your X account, your out
 
 To use the tools without the skills, add a custom connector with the URL `https://mcp-x.politereach.com/mcp` and sign in. The `x_setup_guide` tool then serves the same setup and routine instructions the skills carry.
 
-### ChatGPT and Codex
+### Use in ChatGPT
 
-The same skills and connector also ship in OpenAI's plugin format ([Agent Plugins](https://agent-plugins.org/)): `plugin.json` and `mcp.json` at the repository root, with the shared `skills/` folder. One set of skills serves Claude, ChatGPT and Codex. PoliteReach for X is not in OpenAI's plugin directory yet.
+The same skills and connector also ship in OpenAI's plugin format ([Agent Plugins](https://agent-plugins.org/)): `plugin.json` and `mcp.json` at the repository root, with the shared `skills/` folder. One set of skills serves Claude, ChatGPT and Codex.
 
-**ChatGPT today: add the connector by URL.** This gives ChatGPT the PoliteReach for X tools without the skills.
+**Once listed:** install PoliteReach for X from ChatGPT's plugin directory and sign in with your PoliteReach account. It is not listed yet: a listing needs OpenAI's review.
 
-1. Open **Settings > Security and login** and turn on **Developer mode**. In a Business, Enterprise or Edu workspace, an admin may have to allow it first.
-2. Go to [chatgpt.com/plugins](https://chatgpt.com/plugins) and select **+**.
-3. Name it `PoliteReach for X`. Under **Connection**, enter `https://mcp-x.politereach.com/mcp`.
-4. Create it, then sign in with your PoliteReach account when asked (OAuth). Steps from [Connect to ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt).
+**Until then (Business, Enterprise, Edu), on the web:**
 
-What works depends on your ChatGPT plan, per [OpenAI's help center](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt):
+1. A workspace admin adds a custom MCP server: name `PoliteReach for X`, URL `https://mcp-x.politereach.com/mcp`, authentication OAuth. ChatGPT registers itself, then each person signs in with their PoliteReach account.
+2. For the skills, upload each skill ZIP under **Skills > Upload from your computer**. Each ZIP holds one `skills/<name>/` folder of this repository. To make one, from a clone (here `get-started`):
 
-- **Business, Enterprise and Edu:** full tools, including sending (beta). On Business, only workspace admins and owners can use developer mode.
-- **Pro:** read-only tools. ChatGPT can report on your pipeline and replies, but cannot send or post.
-- Custom connectors work on the web, not in the mobile apps.
+   ```text
+   cd skills && zip -r ../get-started.zip get-started
+   ```
+3. Alternatively an admin can import this repository under **Workspace settings > Plugins > Import marketplace** ([OpenAI help](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github)).
 
-**ChatGPT Business or Enterprise: import this repository.** A workspace admin can import it under **Workspace settings > Plugins > Import marketplace**. That brings the skills as well as the connector. ChatGPT reads `.claude-plugin/marketplace.json` from this repository and syncs daily ([OpenAI help](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github)).
+Per [OpenAI's help center](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt), custom MCP servers are for Business and Enterprise/Edu on ChatGPT web; on Business only admins and owners create them. OpenAI does not say whether Free, Plus or Pro can connect custom MCP servers or upload skills.
 
-**Codex:**
+### Use in Codex
 
 ```text
 codex plugin marketplace add RathodDeven/politereach-x-plugin
 ```
 
-Then install **PoliteReach for X** from the plugin list and sign in. Codex reads `.agents/plugins/marketplace.json` ([Codex plugins](https://developers.openai.com/codex/plugins/build)). This path has not been tested with Codex yet.
+Then install **PoliteReach for X** from the plugin list. Codex reads `.agents/plugins/marketplace.json` ([Codex plugins](https://developers.openai.com/codex/plugins/build)). To add only the connector:
+
+```text
+codex mcp add politereach-x --url https://mcp-x.politereach.com/mcp
+codex mcp login politereach-x
+```
+
+### What ChatGPT cannot do
+
+- No Claude plugin install: ChatGPT takes the OpenAI package or a custom connector.
+- No hooks, slash commands or agents; only skills and the connector.
+- Skills only on Business, Enterprise and Edu. Other plans: unconfirmed by OpenAI.
+- Custom MCP servers are created by workspace admins, on the web only.
+- A directory listing needs OpenAI's review, a demo video and a verified domain.
+- Routines run only if that assistant can schedule tasks (ChatGPT and the Codex app: Scheduled tasks).
 
 **What the skills do there.** The skills work the same way once the tools are connected. Two notes:
 

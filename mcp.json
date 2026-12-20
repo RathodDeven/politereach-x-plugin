@@ -3,7 +3,20 @@
 	"mcpServers": {
 		"politereach-x": {
 			"type": "streamable-http",
-			"url": "https://mcp-x.politereach.com/mcp"
+			"url": "https://mcp-x.politereach.com/mcp",
+			"extensions": {
+				"com.openai": {
+					"auth": {
+						"type": "oauth",
+						"authorizationUrl": "https://mcp-x.politereach.com/authorize",
+						"tokenUrl": "https://mcp-x.politereach.com/token",
+						"registrationUrl": "https://mcp-x.politereach.com/register",
+						"client": {
+							"mode": "dcr"
+						}
+					}
+				}
+			}
 		}
 	}
 }

@@ -7,7 +7,9 @@ description: X (Twitter) pipeline status from PoliteReach for X. Use when the us
 
 Every read below changes nothing unless a step says otherwise, and all are instant except `x_read_warm_leads`, which opens the browser. Reads without an account cover every account. When the user means one, scope each read the way it takes an account: `x_outcome_summary`, `x_warm_leads` and `x_scheduled_steps` take its `sessionId` only (from `x_list_accounts`); `x_list_campaigns` and `x_outreach_analytics` take `sessionLabel` or `sessionId`; `x_daily_digest`, `x_account_health`, `x_follow_funnel` and `x_replies_to_answer` take none, so say their numbers cover every account unless a row names its account.
 
-Ask for the compact form first and widen only when needed: filters and `fields` on `x_list_campaigns`, `format: "csv"` for a long table. A null field means it could not be read: unknown, never zero or empty.
+Ask for the compact form first and widen only when needed: filters and `fields` on `x_list_campaigns`, `format: "csv"` for a long table. A null field means it could not be read: unknown, never zero or empty. Independent reads (several campaigns, several accounts) can run in parallel.
+
+If a tool says a database error stopped the request, retry once, then report that account (or that read) as unreadable, never as empty.
 
 ## How did today go?
 
@@ -26,7 +28,7 @@ Ask for the compact form first and widen only when needed: filters and `fields` 
 ## How are results?
 
 - `x_outcome_summary`: `won`, `meetingBooked` (a call on the calendar, not won), `interested`, `notInterested`, and `undecided`, which means nobody has judged those yet: report it as "not judged yet", never as a result. Suggest the `answer-replies` skill to close them out.
-- `x_outreach_analytics` with `groupBy` `strategy`, `icp`, `campaign`, `account`, `source`, `sendHour` or `weekday`: reply rates, sends per step and which step people reply to. Say when a number rests on too few sends to trust.
+- `x_outreach_analytics` with `groupBy` `strategy`, `icp`, `campaign`, `account`, `source`, `sendHour` or `weekday`: reply rates, sends per step and which step people reply to. Quote `repliedEverRate` as the reply rate (how many replied at all), never `replyRate` (only replies still awaiting an answer). Say when a number rests on too few sends to trust.
 - Does liking a post or following first earn more replies? `x_outreach_analytics` with `groupBy` `engagement`: its `engagement` compares liked first vs not and followed first vs not, over sent openers only, with replies, interested and booked. Quote each `summary` as given; under `not_enough_data` or `no_clear_difference` never say one way works better.
 - `x_follow_funnel` for strategies with a follow step: followed, followed back, messaged, replied. `followedBack` is a floor, and null until that account's follower list was read since the follows: unknown, never 0.
 - Limits: each account's daily DM cap, warm-up and pacing are its own (`x_account_health`, and `x_set_sending_limits` with no fields to read them). Quote the account's own numbers, never one flat cap, and never suggest raising one.
@@ -39,7 +41,7 @@ Every open thread has one owner: the booking follow-through for people who agree
 
 ## Who showed interest on their own?
 
-`x_warm_leads`: new followers of the user's accounts and people who replied to their tweets. A list for the user to pick from, nothing more: nothing ever DMs a lead by itself, and a follow is not consent. `accounts[].readAt` null means that account's list was never read, so an empty list then means nothing. `x_read_warm_leads` reads them now (at most once a day, it opens the browser). `x_dismiss_warm_leads` hides the ones the user decides against. To write to one, use the `start-outreach` skill.
+`x_warm_leads`: new followers of the user's accounts and people who replied to their tweets. A list for the user to pick from, nothing more: nothing ever DMs a lead by itself, and a follow is not consent. `accounts[].readAt` null means that account's list was never read, so an empty list then means nothing. `x_read_warm_leads` reads them now (at most once a day, it opens the browser). `x_dismiss_warm_leads` hides the ones the user decides against. To shortlist them against the user's ICPs and write to the ones they pick, use the `start-outreach` skill ("Warm leads: shortlist first").
 
 ## Who is worth a second attempt?
 

@@ -13,7 +13,17 @@ An outreach skill built before 2026-11-22 may say to launch a new campaign only 
 
 ## Part 1: interview (four rounds, one message each)
 
-Read `x_list_accounts` first so you can name the user's accounts back to them. Wait for answers after each round. Offer options to pick from where you can. Ask again about anything vague.
+Read `x_list_accounts` first so you can name the user's accounts back to them. Wait for answers after each round. Ask again about anything vague.
+
+**Prefill before every round.** Fill every answer you already know, from:
+- memory and earlier chats with this user;
+- their connected docs, drive or notes, and their website;
+- `x_list_accounts` (each account's `identity.handle`, `identity.displayName`, `verified` and hours);
+- a web search of their company site (free; never a paid lookup for this).
+
+Show those answers filled in, each marked with where it came from ("from your website", "from x_list_accounts"), and ask the user to confirm or correct them. Ask cold only for what is still unknown. Never invent an answer: unknown stays a question.
+
+**Ask with options.** If this app has a tool for asking a question with options to pick, use it for every question with a few likely answers: 2-4 options, the recommended or default one first, and the user can always type their own answer. Otherwise number the questions and put the default in brackets, so "defaults" is an answer. Open questions (their DMs, their proof) stay open.
 
 **Round 1, the business**
 1. The company, and what it sells: one line per offer.
@@ -67,13 +77,13 @@ Keep the ICP definitions inside the skill itself. PoliteReach stores only an ICP
 ### The loop the built skill follows
 
 1. Read `x_account_health` every run, never from memory: which accounts can send, today's warm-up cap, and any hold.
-2. `x_check_targets` on the handles first: drop anyone `suppressed` or with `outcome_recorded`, and tell the user who was already approached.
+2. Look each person up first. `x_check_targets` on the handles: drop anyone `suppressed` or with `outcome_recorded`, and tell the user who was already approached. For anyone already approached, `x_contact_dossier` and reuse what is there; if they already replied, read the thread instead of writing a sequence (the `answer-replies` skill).
 3. `x_prospect_context` for their bio and recent original tweets. It looks up anyone missing or stale by itself from the lookup credits; when `lookup.state` is `running`, call it again in a minute. Out of credits, write from what is stored or skip the person. Never research through an outside scraper or by opening their profile. For someone already in touch, `x_contact_dossier` holds the thread and history.
 4. Match them to one ICP. If none fits, say so and name who to target instead. Never force a message.
 5. Write the whole sequence at once: one text for every DM step of the strategy (`x_list_strategies` shows its steps; like and follow steps take no words). A row missing words for any DM step is refused at import. Five DMs at most: never write a sixth.
 6. Show every word, the account and the campaign. Then either submit the texts with `x_submit_opener_drafts` (the user's brief and the tweet each opener refers to) for review in the Drafts panel on the PoliteReach Campaigns page, or import exactly the approved texts: `x_list_campaigns` first, then `x_create_dm_campaign` with `confirmCreate` false, showing its collisions, `rejectedRows`, `templateRejections`, `repeatedOpeners` and `accountHold`, and saying what a yes does (`willLaunch` true: it starts sending; false: it stays staged, and why), then `confirmCreate` true on the user's yes. People from the Prospects pool go in with `x_add_prospects_to_campaign` instead (`approvedDraftIds` for approved drafts), dry run first the same way.
 7. Feed a standing campaign by `campaignId` (one per account and offer, never one per batch or per day). Importing into a launched, active campaign sends: they join its drip (`start.startsWhen`), so say so before the yes.
-8. That one yes launches: the confirmed import starts sending, so never ask for a second yes. Say "launched" only when the reply's `launch` says `launched` and `openerQueued` is true; otherwise relay its `reason`, and hand over any `accountHold` `fixUrl`. Only when the user asked to stage or hold it, pass `launch: false` (into a campaign nobody launched), say it is NOT sending, and start it later with `x_launch_campaign` and `confirmLaunch` true. Held indefinitely: put HOLD in the campaign name, so everyone can see it is held on purpose.
+8. That one yes launches: the confirmed import starts sending, so never ask for a second yes. Say "launched" only when the reply's `launch` says `launched` and `openerQueued` is true; otherwise relay its `reason`, and hand over any `accountHold` `fixUrl`. For more than ten people, tell the user the pace (the account's DM cap today and its sending hours, from `x_account_health`) and roughly when the last DM goes out. Only when the user asked to stage or hold it, pass `launch: false` (into a campaign nobody launched), say it is NOT sending, and start it later with `x_launch_campaign` and `confirmLaunch` true. Held indefinitely: put HOLD in the campaign name, so everyone can see it is held on purpose.
 9. After every reply that leaves the thread open, start the "Follow-up after our reply" chain from `stage-templates.md`, written for this person (`x_create_followup_chain` with `confirm: false` to preview, then `confirm: true` on a yes; check the row's `activeChain` first). A call done, a proposal out: set the stage (`x_set_stage`) and offer that stage's chain the same way. It stops by itself if they write, agree to a call or book. Report each chain on one line: handle, account, step due dates. Log email, WhatsApp and call touches with `x_log_touch`, and save an address they give with `x_set_contact_email`. The `keep-warm-conversations` skill has the rules.
 10. Apply a one-off correction straight away. When the user makes the same choice two or three times, or says "always", propose the exact change to `learned-preferences.md` and write it only on a yes. Edit the old rule in place instead of adding one that contradicts it. Whenever the skill changes, give the user the whole skill folder back, never only the changed file.
 11. Every few weeks, compare ICPs and strategies with `x_outreach_analytics` and `x_outcome_summary`. Say when a number rests on too few sends to trust.
@@ -82,14 +92,16 @@ Keep the ICP definitions inside the skill itself. PoliteReach stores only an ICP
 
 - An opener is under 300 characters, two or three short sentences. A follow-up is one or two short lines.
 - The opener refers to ONE specific recent tweet of theirs, in the user's own words, never a long quote. With no usable tweet, use the bio or say less. No flattery: no "love your content", "big fan", "impressive".
-- Sell the problem, not the service. End on a concrete ask, never "let me know".
+- Line 2 of an opener is one fact you can point to on their profile or tweets that sets up the offer. Never a guess about who they sell to, never filler (follower count, account age, years in the role).
+- Sell the problem, not the service. The opener offers one named thing they can say yes or no to; the call ask starts at the first follow-up or their first positive reply. End on a concrete ask, never "let me know".
 - No link in the opener unless the user asked for one. Each follow-up brings one new reason (a proof point, a resource), never a bump.
 - The ask follows "The ask" in `company.md`. Default for a call: ask first, and the booking link only in a reply to their yes. Never put the booking link in a message that sends by itself (a sequence DM, a chain step in send mode): PoliteReach reads no calendar, so it could chase someone who already booked.
 - The close of a sequence is a yes or no: "Should I close this off, or (the thing they would still say yes to)?" A follow-up chain closes with the line in `stage-templates.md`.
-- No em dashes, no exclamation marks, no AI words (leverage, streamline, delve, seamless), no "just checking in" or "circling back".
+- Cold DMs never mention limits, safety, reply rates or prices.
+- No em dashes, no exclamation marks, no AI words (leverage, streamline, delve, seamless), no "great question", no "just checking in" or "circling back".
 - Never invent a client, a number, a price or a date.
 - Write each person's first name into their own text. Use `{firstName}`, `{name}`, `{handle}` or `{a|b}` only in one template shared across many people, and `{firstName}` only when every row carries a name (a row without one is refused). No other curly braces and no square-bracket placeholders: the import reads braces as a template.
-- Someone who agrees to a call gets the user's plain booking link and is recorded with `x_set_outcome` as `interested`, which ends their follow-up chain: the booking follow-through owns them until they book or it closes them. A booked call is `meeting_booked`, never `won`.
+- Someone who agrees to a call: check the user's calendar first, people book within minutes (booked: `x_mark_booked`, send nothing). Not booked: they get the user's plain booking link and are recorded with `x_set_outcome` as `interested`, which ends their follow-up chain: the booking follow-through owns them until they book or it closes them. A booked call is `meeting_booked`, never `won`.
 - Topics from answer 10 are drafted for the user, never sent.
 - Check the exact text against these rules before showing or sending it.
 

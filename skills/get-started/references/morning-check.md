@@ -4,7 +4,7 @@ A read-only routine: each morning it says whether X outreach is moving and what 
 
 Create nothing until the user has answered part 1.
 
-Also needed: the PoliteReach for X tools (`x_*`), and the app's scheduled-tasks feature (claude.ai and Cowork: Scheduled; Claude Code: `/schedule`; ChatGPT: tasks). Without scheduling, offer to run the TASK PROMPT below once, by hand, in this conversation.
+Also needed: the PoliteReach for X tools (`x_*`), and the app's scheduled-tasks feature (claude.ai and Cowork: Scheduled; Claude Code: `/schedule`; ChatGPT and the Codex app: Scheduled tasks). Without scheduling, offer to run the TASK PROMPT below once, by hand, in this conversation.
 
 ## Part 1: ask first
 

@@ -9,7 +9,7 @@ Every person carries their own copy of the sequence text from the moment they we
 
 ## What goes out soon
 
-`x_scheduled_steps` with `withinHours: 24` for today, `withinHours: 168` for this week (or a `campaignId`). Each row has who, which step, the full text, when it fires (`firesAt`), the sending account and its state, and why it waits (`holdReason`, `holdKind`). Read `jobKnown`: false means the queue could not be read in full.
+`x_scheduled_steps` with `withinHours: 24` for today, `withinHours: 168` for this week (or a `campaignId`). Each row has who, which step, the full text, when it fires (`firesAt`), the sending account and its state, and why it waits (`holdReason`, `holdKind`). Read `jobKnown`: false means the queue could not be read in full. Read `truncated`; raise `limit` (up to 500) rather than assume the page is everything.
 
 Report per account: how many go out, the first few with times, and anything waiting with its reason in plain words. A step whose time already passed is overdue: say so. `holdKind: stalled` needs a person; `will_not_send` is someone on the do-not-contact list. `x_due_messages` lists only what is already late (a long list means the worker is behind).
 
@@ -23,10 +23,10 @@ Report per account: how many go out, the first few with times, and anything wait
 
 ## Pause, resume or prioritise a campaign
 
-- `x_set_campaign_status` with `status` `paused` to pause, `active` to resume. A pause is NOT instant: queued jobs are held on a recheck, and a send already in flight still lands. A resume respects hours, pacing and the cap, so sends may not appear at once; read `accountHold` with its `fixUrl`.
+- `x_set_campaign_status` with `status` `paused` to pause, `active` to resume. A pause is NOT instant: queued jobs are held on a recheck, and a send already in flight still lands. A resume respects hours, pacing and the cap, so sends may not appear at once; read `accountHold` with its `fixUrl`. A campaign that was launched before restarts its drip by itself on resume: say so before resuming.
 - Several campaigns at once: `campaignIds` (up to 100) or `namePrefix`. Without `confirmChange` it previews; repeat with `confirmChange: true` (a `namePrefix` resume also with `expectCount`, the number previewed). A bulk resume never launches a campaign nobody launched.
 - A wrong campaign name, ICP or `sendWindowMode`: `x_edit_campaign`. Its sending account never changes (an X thread belongs to a pair of accounts). Its strategy changes only while it holds nobody.
-- One campaign's people first: `x_edit_campaign` with `priority: true`. It only reorders that account's openers; the cap, hours and pacing are unchanged. `priority: false` puts it back in turn.
+- One campaign's people first: `x_edit_campaign` with `priority: true`. It only reorders that account's openers; the cap, hours and pacing are unchanged. `priority: false` puts it back in turn. Read the reply's `note` back to the user.
 - People in the wrong campaign: `x_move_contact`, `confirmMove: false` first. Same account only.
 
 ## Held or failed sends
