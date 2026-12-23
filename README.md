@@ -37,21 +37,47 @@ To use the tools without the skills, add a custom connector with the URL `https:
 
 ### Use in ChatGPT
 
-The same skills and connector also ship in OpenAI's plugin format ([Agent Plugins](https://agent-plugins.org/)): `plugin.json` and `mcp.json` at the repository root, with the shared `skills/` folder. One set of skills serves Claude, ChatGPT and Codex.
+ChatGPT needs two parts, both added on chatgpt.com: the PoliteReach for X connector (the tools) and the PoliteReach for X skills plugin (the instructions). Developer mode is not needed.
 
-**Once listed:** install PoliteReach for X from ChatGPT's plugin directory and sign in with your PoliteReach account. It is not listed yet: a listing needs OpenAI's review.
+**1. Add the connector**
 
-**Until then (Business, Enterprise, Edu), on the web:**
+1. Open **Plugins** in the sidebar, then **Add > Add custom MCP server**.
+2. Fill in every field:
+   - Name: `PoliteReach for X`
+   - Description: leave blank (optional)
+   - Connection URL: `https://mcp-x.politereach.com/mcp`
+   - Authentication: OAuth
+   - Tick **I understand and want to continue**.
+3. **Create as a plugin**, then **Connect** and sign in with your PoliteReach account.
 
-1. A workspace admin adds a custom MCP server: name `PoliteReach for X`, URL `https://mcp-x.politereach.com/mcp`, authentication OAuth. ChatGPT registers itself, then each person signs in with their PoliteReach account.
-2. For the skills, upload each skill ZIP under **Skills > Upload from your computer**. Each ZIP holds one `skills/<name>/` folder of this repository. To make one, from a clone (here `get-started`):
+On Business, Enterprise and Edu, an admin may have to do this step or allow it first. With the connector alone you already have every tool: say "Set me up on PoliteReach for X" and the `x_setup_guide` tool serves the same setup and routine instructions the skills carry, in their ChatGPT wording.
 
-   ```text
-   cd skills && zip -r ../get-started.zip get-started
-   ```
-3. Alternatively an admin can import this repository under **Workspace settings > Plugins > Import marketplace** ([OpenAI help](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github)).
+**2. Add the skills**
 
-Per [OpenAI's help center](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt), custom MCP servers are for Business and Enterprise/Edu on ChatGPT web; on Business only admins and owners create them. OpenAI does not say whether Free, Plus or Pro can connect custom MCP servers or upload skills.
+1. Get the skills ZIP, `politereach-x-skills.zip`, from [PoliteReach](https://politereach.com/contact/). Don't unzip it.
+2. **Plugins > Add > Upload plugin archive**, choose the ZIP, then **Add plugin**.
+3. On the PoliteReach for X skills page, select **Connect**.
+4. In a new chat, type `Set me up on PoliteReach for X.`
+
+The ZIP holds this repository's skills, reworded only where ChatGPT differs from Claude (generated, never hand-copied). It holds no connector on purpose: a plugin ZIP with one imports as "Open in desktop app" only. It is named `politereach-x-skills` because ChatGPT refuses an upload whose name is already taken.
+
+**Updates.** An uploaded ZIP is a copy and does not update itself, and ChatGPT has no "upload new version". To update the skills, delete the PoliteReach for X skills plugin, then upload the new ZIP. The connector's tools update by themselves.
+
+**Your own outreach skill.** The skill builder hands it to you as its own small plugin ZIP, "(company)-politereach-x-skill.zip". Add it the same way (Upload plugin archive). Loose skill uploads (Plugins > Skills) are Business, Enterprise, Healthcare and Edu only; a skill inside a plugin works on every plan.
+
+**Differences from Claude.**
+
+- ChatGPT scheduled tasks cannot load a skill, so each routine carries a short MY VOICE block (from your outreach skill) in its prompt. Changing your voice means updating each task.
+- A task may pause until you review an action that sends or changes data; draft mode (the default) makes that rarer. Claude can set tools to "always allow"; ChatGPT documents no such setting.
+- Active tasks are limited by plan: Free and Go 3 (at most daily), Plus 5, Business and Edu 10, Pro and Enterprise 15. All six routines need 6.
+- If a task says the PoliteReach for X tools are missing, run that routine's prompt in a chat when you want it to run.
+- No hooks, slash commands or agents; only the skills and the connector.
+
+**What was tested.** The flow above was measured on the PoliteReach LinkedIn plugin on a Free ChatGPT account (December 2026): a skills-only ZIP connects on chatgpt.com, a ZIP with a connector does not, the custom MCP server needs no Developer mode, and a same-name upload is refused. It has not been tried with PoliteReach for X yet.
+
+**Directory listing.** PoliteReach for X is not in ChatGPT's plugin directory. A listing needs OpenAI's review (a verified domain and a demo video), and uses a separate package with the connector inside.
+
+Sources: [Plugins in ChatGPT](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt), [Skills in ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt), [Scheduled tasks](https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt), [Plugin packaging](https://developers.openai.com/plugins/build/plugins).
 
 ### Use in Codex
 
@@ -66,16 +92,7 @@ codex mcp add politereach-x --url https://mcp-x.politereach.com/mcp
 codex mcp login politereach-x
 ```
 
-### What ChatGPT cannot do
-
-- No Claude plugin install: ChatGPT takes the OpenAI package or a custom connector.
-- No hooks, slash commands or agents; only skills and the connector.
-- Skills only on Business, Enterprise and Edu. Other plans: unconfirmed by OpenAI.
-- Custom MCP servers are created by workspace admins, on the web only.
-- A directory listing needs OpenAI's review, a demo video and a verified domain.
-- Routines run only if that assistant can schedule tasks (ChatGPT and the Codex app: Scheduled tasks).
-
-**What the skills do there.** The skills work the same way once the tools are connected. Two notes:
+### Notes for every app
 
 - The routine skills (`answer-replies`, `keep-outreach-going`, `book-agreed-calls`, `schedule-posts`, `keep-warm-conversations`, and the morning check in `get-started`) ask your app to create a recurring scheduled task. If your app cannot schedule tasks, run them by hand.
 - `book-agreed-calls` needs a calendar connector in the same app (Google Calendar, or Microsoft 365 / Outlook calendar) with its list-events and get-event tools allowed. Without it, it records who agreed but cannot tell who booked, so it sends no nudges.

@@ -16,7 +16,7 @@ Call `x_list_accounts`.
 - Tools missing: the PoliteReach for X connector is not connected yet.
   - claude.ai or Cowork: open this plugin's **Connectors** tab and connect it with "Continue with your PoliteReach account".
   - Claude Code: run `/mcp`, pick `politereach-x`, and sign in in the browser.
-  - ChatGPT (Business, Enterprise, Edu): a workspace admin adds a custom connector on the web with the URL `https://mcp-x.politereach.com/mcp` and OAuth, then the user signs in with their PoliteReach account.
+  - ChatGPT (chatgpt.com): **Plugins > Add > Add custom MCP server**, Name `PoliteReach for X`, Connection URL `https://mcp-x.politereach.com/mcp`, Authentication OAuth, tick "I understand and want to continue", **Create as a plugin**, then **Connect** and sign in with their PoliteReach account. No Developer mode. The skills come on their own as the "PoliteReach for X skills" plugin ZIP (**Plugins > Add > Upload plugin archive**).
   - Codex: run `codex mcp add politereach-x --url https://mcp-x.politereach.com/mcp`, then `codex mcp login politereach-x`.
   - No PoliteReach login yet: start at https://politereach.com.
 - Tools present: keep the account labels and ids it returns. Most account tools take the label (`sessionLabel`) or the id (`sessionId`); some take the id only, and some cover every account (the `using-politereach` tool map lists them). With more than one account, every write names one. Never guess.

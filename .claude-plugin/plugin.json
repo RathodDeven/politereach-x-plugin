@@ -1,7 +1,7 @@
 {
 	"name": "politereach-x",
 	"displayName": "PoliteReach for X",
-	"version": "0.5.0",
+	"version": "0.5.1",
 	"description": "Run X (Twitter) DM outreach from your own X accounts with Claude: find and research people, write DM sequences and send them once you approve, answer replies, follow up on agreed calls and conversations under way, and schedule tweets. Claude writes and decides; PoliteReach does the sending.",
 	"author": {
 		"name": "PoliteReach",
