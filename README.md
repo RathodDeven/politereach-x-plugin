@@ -110,6 +110,7 @@ codex mcp login politereach-x
 | `book-agreed-calls` | Matches bookings on your calendar to the people who agreed to a call, follows up on the pace you set (nudges, then one polite close), and after the call asks how it went. Can run on a schedule. |
 | `keep-warm-conversations` | Plans the next few touches for people already in conversation (agreed, no-show, call done, proposal sent), records where each deal stands, logs email, WhatsApp and call touches, and works the daily list of who is due. Can run on a schedule. |
 | `schedule-posts` | Writes tweets in your voice and schedules them on your accounts. Can run on a schedule. |
+| `organic-growth` | Builds each account's watchlist of people to engage with in public, reads their fresh posts, drafts replies and quotes in your voice for the Reply desk (you post them by hand), and reads your own post stats. |
 | `pipeline-check` | Daily digest, campaign progress, outcomes, the follow funnel, warm leads, credits and your do-not-contact list. |
 | `queued-messages` | Shows what goes out soon and fixes or holds queued wording before it is sent. |
 

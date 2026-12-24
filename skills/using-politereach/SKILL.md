@@ -31,6 +31,7 @@ PoliteReach itself never connects to a calendar or a mailbox, and never sends em
 - Conversations under way after a reply, a call or a proposal: follow-up chains, deal stages, email and call touches, the daily warm queue: `keep-warm-conversations`.
 - Who agreed to a call, who booked, nudges, the booking pace, how a call went: `book-agreed-calls`.
 - Tweets now or later, a content calendar: `schedule-posts`.
+- Growing in public without DMs: the watchlist, fresh posts to reply to or quote, reply drafts for the Reply desk, own post stats: `organic-growth`.
 - How things are going, warm leads, credits, do-not-contact: `pipeline-check`.
 - What goes out soon, fixing queued wording, pausing a campaign: `queued-messages`.
 
@@ -145,11 +146,26 @@ Tools name an account in different ways, and a parameter a tool does not take is
 - `x_warm_due`: the people in conversation whose next touch is due, most overdue first, each with `reasons` (`chain_step_due`, `next_step_date`, `they_wrote_last`, `quiet`), the due step's text (`draftedStep`; `sendsItself` = PoliteReach sends it, never by hand), last touch per channel and `unansweredXRun` (X has no read receipts: never call anyone unread). Read `truncated`; unreadable is not empty. Not `x_warm_leads`.
 
 **Tweets**
-- `x_schedule_tweet`: one tweet at a chosen time on the exact account (`sessionId`), `confirmSchedule`. `accountHold` / `sendHold` in the reply = it would not post now: hand over `fixUrl`, never move it to another account.
-- `x_post_tweet`: publish now (`confirmPost`). Only on an explicit "post now"; it leaves no record.
+- `x_upload_media`: a one-time upload link (`curl` PUT, 15 minutes, single use) for one photo, GIF or video, declared `type` and `bytes`; returns the `mediaId`. Posts nothing.
+- `x_media_status`: whether uploaded `mediaIds` are ready and may go on one post (up to 4 images, or one GIF, or one video), with name, type, size, dimensions or duration and `previewUrl`.
+- `x_schedule_tweet`: one tweet, with optional `mediaIds`, at a chosen time on the exact account (`sessionId`), `confirmSchedule`; the dry run shows the media. `accountHold` / `sendHold` in the reply = it would not post now: hand over `fixUrl`, never move it to another account.
+- `x_post_tweet`: publish now, with optional `mediaIds` (`confirmPost`; the dry run shows the media). Only on an explicit "post now"; it leaves no record.
 - `x_like_tweet`: like ONE post now from a named account (`confirmLike`). Returns a `jobId` (read it with `x_job_result`); a post already liked is never clicked again. Spends the account's like budget; never call it again for the same post unless `safeToRetry`.
-- `x_scheduled_tweets`: queued, posted, failed and cancelled tweets.
+- `x_scheduled_tweets`: queued, posted, failed and cancelled tweets, with their media.
 - `x_cancel_scheduled_tweet`: cancel one not yet posted.
+
+**Organic growth** (replies and quotes are never posted by PoliteReach: the owner posts each draft by hand from the dashboard's Reply desk; reads cost lookup credits, never the account's browser)
+- `x_watchlist`: one account's watchlist, the 30 to 50 people (at most 50) it engages with in public. Read-only.
+- `x_add_to_watchlist`: add people to one account's watchlist. Dry run (`wouldAdd`, `warnings`), then `confirm: true`. Nothing automated DMs them afterwards, on any account: a live sequence or chain to them ends at its next automated step. `x_remove_from_watchlist`: take people off; an ended sequence does not restart.
+- `x_watchlist_feed`: the stored posts of the watchlist, newest first. Free. Its `lastRead`: failed = a failed read, never "nobody posted"; `noneFound` = "none found", never "did not post"; `incomplete` = may have missed some.
+- `x_refresh_watchlist_feed`: read fresh posts now. Dry run (`creditsNeeded`), then `confirm: true`; returns a `jobId`, then read `x_watchlist_feed` again.
+- `x_save_reply_draft`: save a `reply` or `quote` draft for one post (`postUrl`, `text`, `postText`) on the Reply desk. Never posts it. A draft the owner edited is kept (save refused) unless `replaceHumanEdit: true`, only when they asked for new words.
+- `x_reply_drafts`: the Reply desk's drafts, by `status`. Read-only.
+- `x_mark_reply_draft`: `done` (the owner says they posted it; never checked), `skipped` or `open`, by draft id. Never sends.
+- `x_organic_settings`: the scheduled feed and stats reads (off by default) with their credits per read and per month. Read-only.
+- `x_set_organic_schedule`: turn the scheduled reads on or off and set how often. Any change that raises the monthly credits (on, more often, a longer window) previews them until `confirm`.
+- `x_own_post_stats`: the account's own posts with readings at 2h, 24h and 48h (`pending`, `missing` = not read, never 0) and followers per day (null = not read). No account = every account.
+- `x_refresh_own_post_stats`: read the account's own posts now. Dry run, then `confirm: true`.
 
 **Finding people** (lookup credits, never dollars)
 - `x_source_prospects`: fill the Prospects pool from followers, following, an X list, a tweet's repliers or a search. Dry run (`creditsNeeded`), then `confirm: true`; poll by `jobId`.

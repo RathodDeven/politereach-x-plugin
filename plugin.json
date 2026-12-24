@@ -1,7 +1,7 @@
 {
 	"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
 	"name": "politereach-x",
-	"version": "0.5.1",
+	"version": "0.6.0",
 	"description": "Run X (Twitter) DM outreach from your own X accounts: find and research people, write DM sequences and send them once you approve, answer replies, follow up on agreed calls and conversations under way, and schedule tweets. The assistant writes and decides; PoliteReach does the sending.",
 	"author": {
 		"name": "PoliteReach",
