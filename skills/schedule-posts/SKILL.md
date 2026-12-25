@@ -12,7 +12,7 @@ The user's approval is the gate: never schedule or post text or media the user h
 1. For each file: `x_upload_media` with its exact `type` (image/png, image/jpeg, image/webp, image/gif or video/mp4), its exact size in `bytes` and its `name`. Limits: images 5 MB, GIF 15 MB, video MP4 up to 512 MB and 0.5 s to 2 min 20 s.
 2. Run the `curl` it returns with `sh`, in the folder holding the file (start within 15 minutes; a big file goes in 8 MiB parts by itself, and a part that fails can be sent again from the `nextOffset` the answer names). No shell? Ask the user to add the file in the Posts page's upload box on the dashboard instead.
 3. `x_media_status` with the `mediaIds`: every item `ready` before attaching. `failed` says why; upload again with a new link.
-4. Attach with `mediaIds` (in order) on `x_schedule_tweet` or `x_post_tweet`. The dry run shows each file's name, type, size, dimensions or duration and a `previewUrl`: show all of it with the text and ask for the yes. A file is deleted after its tweet posts, so upload again to reuse one. `imagePath` is the old way (a file already on PoliteReach's host); never send both.
+4. Attach with `mediaIds` (in order) on `x_schedule_tweet` or `x_post_tweet`. The dry run shows each file's name, type, size, dimensions or duration and a `previewUrl`: show all of it with the text and ask for the yes. A file is deleted after its tweet posts, so upload again to reuse one. `imagePath` is the old way (a file already on PoliteReach's host); never send both. With media attached, `text` may be empty (a media-only tweet).
 
 ## Steps
 
