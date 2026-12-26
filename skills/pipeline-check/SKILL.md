@@ -18,8 +18,8 @@ If a tool says a database error stopped the request, retry once, then report tha
 ## How are my campaigns doing?
 
 - `x_list_campaigns`: narrow with `status`, `namePrefix`, the ICP, strategy or account; keep only the columns needed with `fields`, or `format: "csv"`. Read `totalMatching` and walk on with `nextOffset` until it is null. Report each campaign's `state.label` and `detail`, never the bare status: `active` does not mean sending, and a never-launched campaign has sent nothing.
-- `x_campaign_status` per campaign: counts by status, the strategy, the ICP and `priority`.
-- `x_campaign_contacts` for people: paged (read `truncated`, walk with `offset`). A step with `deliveryIssue` showed only in part or in several messages: never resend it.
+- `x_campaign_status` per campaign: counts by status, the strategy, the ICP and `priority`. `lost` = the sequence ended and X did not keep one of our messages: say it apart, never as completed or as no reply.
+- `x_campaign_contacts` for people: paged (read `truncated`, walk with `offset`). A step with `deliveryIssue` showed only in part or in several messages: never resend it. A sent step with `lostAt` reached nobody: X refused it or dropped it. Say so, and never resend it on your own.
 
 ## Which of these people are already in a campaign?
 
@@ -28,7 +28,7 @@ If a tool says a database error stopped the request, retry once, then report tha
 ## How are results?
 
 - `x_outcome_summary`: `won`, `meetingBooked` (a call on the calendar, not won), `interested`, `notInterested`, and `undecided`, which means nobody has judged those yet: report it as "not judged yet", never as a result. Suggest the `answer-replies` skill to close them out.
-- `x_outreach_analytics` with `groupBy` `strategy`, `icp`, `campaign`, `account`, `source`, `sendHour` or `weekday`: reply rates, sends per step and which step people reply to. Quote `repliedEverRate` as the reply rate (how many replied at all), never `replyRate` (only replies still awaiting an answer). Say when a number rests on too few sends to trust.
+- `x_outreach_analytics` with `groupBy` `strategy`, `icp`, `campaign`, `account`, `source`, `sendHour` or `weekday`: reply rates, sends per step and which step people reply to. Quote `repliedEverRate` as the reply rate (how many replied at all), never `replyRate` (only replies still awaiting an answer). Say when a number rests on too few sends to trust. `lostByKind` and `lossRate` are messages X did not keep, over the ones checked; null means none was checked, never 0.
 - Does liking a post or following first earn more replies? `x_outreach_analytics` with `groupBy` `engagement`: its `engagement` compares liked first vs not and followed first vs not, over sent openers only, with replies, interested and booked. Quote each `summary` as given; under `not_enough_data` or `no_clear_difference` never say one way works better.
 - `x_follow_funnel` for strategies with a follow step: followed, followed back, messaged, replied. `followedBack` is a floor, and null until that account's follower list was read since the follows: unknown, never 0.
 - Limits: each account's daily DM cap, warm-up and pacing are its own (`x_account_health`, and `x_set_sending_limits` with no fields to read them). Quote the account's own numbers, never one flat cap, and never suggest raising one.

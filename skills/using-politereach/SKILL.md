@@ -90,8 +90,8 @@ Tools name an account in different ways, and a parameter a tool does not take is
 - `x_add_prospects_to_campaign`: the same import from the Prospects pool (`texts`, or `approvedDraftIds`). Preview until `confirmCreate`, which launches the same way; the same `idempotencyKey` rule.
 - `x_launch_campaign`: start a campaign that is not launched yet: one the user asked to stage, one an import kept staged, or an older one that never started (`confirmLaunch`). Starts everyone staged in it. Launched only when `openerQueued` is true. Several: `campaignIds`, or `namePrefix` with `expectCount`.
 - `x_list_campaigns`: campaigns with ids and `state.label`; report that, never the bare status. Filters, `fields`, `format: "csv"`, `nextOffset`.
-- `x_campaign_status`: one campaign's counts, strategy, ICP and priority.
-- `x_campaign_contacts`: per person, with step ids, delivery issues and `retryable`. Paged.
+- `x_campaign_status`: one campaign's counts (`lost` = ended on a message X did not keep), strategy, ICP and priority.
+- `x_campaign_contacts`: per person, with step ids, delivery issues, messages X did not keep (`lostAt`) and `retryable`. Paged.
 - `x_set_campaign_status`: pause or resume (`confirmChange` for bulk). A pause is not instant; a bulk resume never launches.
 - `x_edit_campaign`: name, ICP, `sendWindowMode`, `priority`. The sending account never changes.
 - `x_move_contact`: move people between campaigns of the same account (`confirmMove`).
